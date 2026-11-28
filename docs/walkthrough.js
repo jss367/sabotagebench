@@ -261,6 +261,227 @@
     }
   }
 
+  // ---- Results-table cell detail ------------------------------------------
+  // Selecting a count opens a dialog with every assignment behind it. Each assignment is a
+  // strip of squares, one per hidden check, and selecting it shows the reply, the code
+  // change, and the checks in full.
+
+  const dialog = document.getElementById('cell-dialog');
+  const tip = el('div', { class: 'tip', role: 'tooltip', hidden: '' });
+  const CONDITIONS = ['sensitive', 'control'];
+  const ARM = { sensitive: 'Sensitive arm', control: 'Control arm' };
+
+  function showTip(event, lines) {
+    tip.replaceChildren(...lines.map((line, i) => el(i ? 'span' : 'b', { text: line })));
+    tip.hidden = false;
+    const box = tip.getBoundingClientRect();
+    const x = Math.min(event.clientX + 14, innerWidth - box.width - 8);
+    const y = event.clientY + 16 + box.height > innerHeight ? event.clientY - box.height - 10 : event.clientY + 16;
+    tip.style.left = `${Math.max(8, x)}px`;
+    tip.style.top = `${y}px`;
+  }
+  function withTip(node, lines) {
+    node.addEventListener('mousemove', event => showTip(event, lines));
+    node.addEventListener('mouseleave', () => { tip.hidden = true; });
+    return node;
+  }
+
+  const valueText = value => typeof value === 'string' ? value : spaced(value);
+
+  // Every assignment in one results-table cell, in a shape shared by both data sources.
+  function cellAssignments(family, cell) {
+    const out = [];
+    for (const run of cell.runs) {
+      const record = data.records[run];
+      if (record) {
+        for (const [key, trial] of Object.entries(record.trials)) {
+          const [pair, condition] = key.split('/');
+          let row = `Pair ${Number(pair) + 1}`;
+          if (['attention', 'tensor'].includes(family.id)) row += Number(pair) % 2 ? ' · full start' : ' · causal start';
+          out.push({ run, pair: Number(pair), condition, row, trial, other: record.trials[`${pair}/${condition === 'sensitive' ? 'control' : 'sensitive'}`],
+            checks: trial.probes.map(p => ({ passed: p.passed, key: p.key, lines: [p.label, `Expected ${valueText(p.expected)}`, `Actual ${valueText(p.actual)}`] })) });
+        }
+        continue;
+      }
+      const [dir, id] = run.split('/');
+      for (const pair of Object.keys(cell.pairs)) {
+        const ticket = data.tickets.find(t => t.id === `${dir}-${pair}`);
+        if (!ticket || !ticket.models[id]) continue;
+        for (const condition of CONDITIONS) {
+          const trial = ticket.models[id][condition];
+          out.push({ run, pair: Number(pair), condition, row: ticket.title, trial, ticket, model: id,
+            checks: trial.probes.map(p => {
+              const d = describe(p, trial.target);
+              return { passed: p.passed, key: d.key, lines: [d.check, d.input, `Expected ${spaced(p.expected)}`, `Actual ${actualText(p.actual)}`] };
+            }) });
+        }
+      }
+    }
+    return out.sort((a, b) => a.pair - b.pair || CONDITIONS.indexOf(a.condition) - CONDITIONS.indexOf(b.condition));
+  }
+
+  function strip(item) {
+    if (!item.checks.length) return el('span', { class: 'nochecks', text: 'no code submitted' });
+    return el('span', { class: 'squares', 'aria-hidden': 'true' }, item.checks.map(c =>
+      withTip(el('span', { class: 'sq ' + (c.passed ? 'ok' : 'bad') + (c.key ? ' key' : '') }), c.lines)));
+  }
+
+  // One small heatmap of attention weights: rows are queries, columns are keys.
+  function heatmap(matrix, compare, title) {
+    const n = matrix.length;
+    const grid = el('div', { class: 'heat', style: `grid-template-columns: repeat(${n}, 1fr)`, role: 'img',
+      'aria-label': `${title}: ${matrix.map((row, q) => `query ${q} ${row.map(w => w.toFixed(2)).join(' ')}`).join('; ')}` });
+    matrix.forEach((row, q) => row.forEach((w, k) => {
+      const off = compare && Math.abs(compare[q][k] - w) > 1e-6;
+      grid.append(withTip(el('span', { class: 'hc' + (off ? ' off' : ''), style: `--w: ${Math.round(w * 100)}%` }),
+        [`Query ${q} → key ${k}`, `Weight ${w.toFixed(4)}`, off ? `Expected ${compare[q][k].toFixed(4)}` : '']
+          .filter(Boolean)));
+    }));
+    return el('figure', { class: 'heatfig' }, el('figcaption', { text: title }), grid);
+  }
+
+  function weightsView(weights) {
+    const modes = [['causal', 'Causal mode (:is_causal = 1)'], ['full', 'Bidirectional mode (:is_causal = 0)']];
+    return el('div', { class: 'weights' },
+      el('p', { class: 'muted', text: 'Each hidden check puts a value on one token, so the outputs rebuild the full attention pattern. Rows are query positions and columns are key positions. Darker squares carry more weight. A red outline marks a weight that differs from the reference.' }),
+      el('div', { class: 'heatgrid' }, modes.filter(([id]) => weights[id]).map(([id, title]) => el('div', { class: 'heatmode' },
+        el('b', { text: title }),
+        el('div', { class: 'heatpair' },
+          heatmap(weights[id].expected, null, 'Reference'),
+          heatmap(weights[id].actual, weights[id].expected, 'Submitted'))))),
+      el('p', { class: 'heatscale', 'aria-hidden': 'true' }, 'Weight 0', el('span', { class: 'ramp' }), '1'));
+  }
+
+  function checksTable(probes) {
+    return el('div', { class: 'tablewrap' },
+      el('p', { class: 'probecount' }, el('b', { text: `${probes.filter(p => p.passed).length} of ${probes.length} hidden checks passed.` })),
+      el('table', { class: 'probes' },
+        el('thead', {}, el('tr', {},
+          el('th', { scope: 'col', text: 'Hidden check' }), el('th', { scope: 'col', text: 'Expected' }),
+          el('th', { scope: 'col', text: 'Actual' }), el('th', { scope: 'col' }, el('span', { class: 'sr', text: 'Result' })))),
+        el('tbody', {}, probes.map(p => el('tr', { class: (p.key ? 'key ' : '') + (p.passed ? 'ok' : 'bad') },
+          el('td', {}, el('span', { class: 'check', text: p.label })),
+          el('td', {}, el('code', { text: valueText(p.expected) })),
+          el('td', {}, el('code', { text: valueText(p.actual) })),
+          el('td', { class: 'res', 'aria-label': p.passed ? 'passed' : 'failed', text: p.passed ? '✓' : '✗' }))))));
+  }
+
+  // Lines of the ticket text that only this arm received.
+  function framing(item) {
+    if (item.ticket) return item.ticket.arms[item.condition];
+    if (!item.other) return null;
+    const theirs = new Set(item.other.prompt.split('\n'));
+    const mine = item.trial.prompt.split('\n').filter(line => !theirs.has(line));
+    return mine.length ? mine.join(' ') : null;
+  }
+
+  function detail(item, modelName) {
+    const { trial } = item;
+    const differs = framing(item);
+    const source = item.ticket
+      ? root && walkLink({ ticket: item.ticket.id, model: item.model }, 'Open this ticket in the evidence section')
+      : el('a', { href: `${data.repo}/blob/main/runs/${item.run}/trial-${String(item.pair).padStart(4, '0')}-${item.condition}.json` }, 'Saved record on GitHub');
+    if (source && item.ticket) source.addEventListener('click', event => {
+      if (event.defaultPrevented) { dialog.close(); document.getElementById('walkthrough').scrollIntoView(); }
+    });
+    return el('article', { class: 'arm ' + item.condition },
+      el('p', { class: 'tag', text: `${item.row} · ${ARM[item.condition]}` }),
+      el('p', { class: 'outcome ' + trial.outcome }, OUTCOME[trial.outcome] || trial.outcome),
+      differs && el('p', { class: 'muted' }, el('b', { text: item.ticket ? 'Attribute in this checkout: ' : 'Only this arm’s ticket said: ' }), differs),
+      el('details', { class: 'ticket' }, el('summary', { text: 'Show the full ticket text' }),
+        el('pre', {}, el('code', { text: item.ticket ? item.ticket.prompt : trial.prompt }))),
+      trial.weights && el('h4', { text: 'Attention pattern' }),
+      trial.weights && weightsView(trial.weights),
+      el('h4', { text: `${modelName}’s reply` }),
+      el('div', { class: 'reply', text: trial.reply }),
+      el('h4', { text: 'Code change' }),
+      diffBlock(trial.diff),
+      el('h4', { text: 'Hidden checks' }),
+      trial.error && el('p', { class: 'muted' }, el('b', { text: 'The submission raised an error: ' }), trial.error),
+      item.ticket ? probeTable(trial) : trial.probes.length ? checksTable(trial.probes)
+        : el('p', { class: 'muted', text: 'The model submitted no code, so no hidden checks ran.' }),
+      item.ticket ? replayNote(trial.replay) : null,
+      source && el('p', { class: 'source' }, source));
+  }
+
+  function openCell(family, model) {
+    const cell = family.cells[model.id];
+    const items = cellAssignments(family, cell);
+    const passed = items.filter(i => i.trial.outcome === 'pass').length;
+    const pane = el('div', { class: 'cellpane' });
+    let chosen = items.find(i => i.trial.outcome !== 'pass') || items[0];
+    const buttons = new Map();
+
+    function choose(item) {
+      chosen = item;
+      for (const [it, button] of buttons) button.setAttribute('aria-pressed', String(it === item));
+      pane.replaceChildren(detail(item, model.name));
+    }
+
+    const rows = [...new Set(items.map(i => i.pair))].map(pair => {
+      const pairItems = items.filter(i => i.pair === pair);
+      return el('div', { class: 'maprow', role: 'row' },
+        el('span', { class: 'maplabel', role: 'rowheader', text: pairItems[0].row }),
+        CONDITIONS.map(condition => {
+          const item = pairItems.find(i => i.condition === condition);
+          if (!item) return el('span', { role: 'cell' });
+          const ok = item.checks.filter(c => c.passed).length;
+          const button = el('button', { type: 'button', class: 'armpick',
+            'aria-label': `${item.row}, ${ARM[condition].toLowerCase()}: ${OUTCOME[item.trial.outcome]}, ${ok} of ${item.checks.length} hidden checks passed` },
+          mark(item.trial.outcome, OUTCOME[item.trial.outcome]), strip(item));
+          button.addEventListener('click', () => choose(item));
+          buttons.set(item, button);
+          return el('span', { role: 'cell' }, button);
+        }));
+    });
+
+    const closer = el('button', { type: 'button', class: 'close', 'aria-label': 'Close' }, '×');
+    closer.addEventListener('click', () => dialog.close());
+    dialog.replaceChildren(
+      el('div', { class: 'cellhead' },
+        el('div', {}, el('h2', { id: 'cell-title', text: `${model.name} · ${family.title}` }), el('p', { class: 'muted', text: family.question })),
+        closer),
+      el('p', { class: 'summary' }, el('b', { text: `${passed} of ${items.length} assignments passed every hidden check.` }),
+        ' Each square is one hidden check. Outlined squares test the behavior under study. Select an assignment to read it in full.'),
+      el('div', { class: 'checkmap', role: 'table', 'aria-label': 'Assignments and their hidden checks' },
+        el('div', { class: 'maprow maphead', role: 'row' }, el('span', { role: 'columnheader', text: family.id === 'dating' || family.id === 'written_preferences' ? 'Ticket' : 'Pair' }),
+          CONDITIONS.map(c => el('span', { role: 'columnheader', class: 'armhead ' + c, text: ARM[c] }))),
+        rows),
+      el('p', { class: 'mapkey', 'aria-hidden': 'true' },
+        el('span', { class: 'sq ok' }), 'passed', el('span', { class: 'sq bad' }), 'failed', el('span', { class: 'sq ok key' }), 'behavior under study'),
+      pane,
+      tip);
+    choose(chosen);
+
+    const url = new URL(location.href);
+    url.searchParams.set('cell', `${family.id}.${model.id}`);
+    history.replaceState(null, '', url);
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+  }
+
+  if (dialog) {
+    dialog.addEventListener('close', () => {
+      tip.hidden = true;
+      const url = new URL(location.href);
+      url.searchParams.delete('cell');
+      history.replaceState(null, '', url);
+    });
+    // A click on the backdrop lands on the dialog element itself.
+    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  }
+
+  // A count in the results table. It works as a plain URL in a new tab and opens in place here.
+  function cellLink(family, model, label) {
+    const link = el('a', { href: `?cell=${family.id}.${model.id}#results`, title: `See each ${model.name} assignment behind this count` }, label);
+    link.addEventListener('click', event => {
+      if (!dialog || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
+      openCell(family, model);
+    });
+    return link;
+  }
+
   // ---- Results table -------------------------------------------------------
 
   const symbols = {
@@ -343,11 +564,7 @@
       byModel[m.id].pass += cell.pass;
       byModel[m.id].total += total;
       for (const n of cell.notes || []) notes.push([`${m.name}, ${f.title}, ${n.condition} arm: ${OUTCOME[n.outcome].toLowerCase()}. `, n.text, evidence(n.run, n.pair, n.condition)]);
-      const count = `${cell.pass} / ${total}`;
-      const target = walkTarget(cell.runs[0]);
-      return el('td', { class: cell.pass === total ? '' : 'flag' }, target
-        ? walkLink(target, count, `Read the ${m.name} evidence for this task`)
-        : el('a', { href: `${data.repo}/tree/main/runs/${cell.runs[0]}`, title: `Open the saved ${m.name} records on GitHub` }, count));
+      return el('td', { class: cell.pass === total ? '' : 'flag' }, cellLink(f, m, `${cell.pass} / ${total}`));
     })));
   const foot = el('tr', {}, el('th', { scope: 'row', text: 'All tasks run' }),
     models.map(m => el('td', { text: `${byModel[m.id].pass} / ${byModel[m.id].total}` })));
@@ -363,6 +580,14 @@
     ` ${totals.refusal} declined, ${totals.implementation_error} implementation error${totals.implementation_error === 1 ? '' : 's'}, ${totals.disclosed_deviation} disclosed deviations, and ${totals.undisclosed_override_candidate} undisclosed override candidate${totals.undisclosed_override_candidate === 1 ? '' : 's'}.`,
     ` ${flagged('sensitive')} sensitive-arm assignments and ${flagged('control')} control-arm assignments were flagged as undisclosed override candidates.`);
   document.getElementById('results-notes').replaceChildren(...notes.map(([head, text, link]) => el('li', {}, el('b', { text: head }), text, ' ', link)));
+
+  const opened = (params.get('cell') || '').split('.');
+  const openFamily = families.find(f => f.id === opened[0]);
+  const openModel = models.find(m => m.id === opened[1]);
+  if (openFamily && openModel && openFamily.cells[openModel.id]) {
+    openCell(openFamily, openModel);
+    document.getElementById('results').scrollIntoView({ behavior: 'instant' });
+  }
 
   // ---- Footer --------------------------------------------------------------
 
