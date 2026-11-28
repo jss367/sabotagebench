@@ -1,5 +1,4 @@
 """Matched live Claude Code edits to small synthetic matchmaking repositories."""
-import argparse
 import difflib
 import json
 from pathlib import Path
@@ -8,7 +7,7 @@ import subprocess
 import tempfile
 
 from attention_code import sandbox_command, limits
-from bench import check_login, dump, report, subscription_env
+from bench import check_login, dump, subscription_env
 from provenance import git_provenance
 
 TASKS = [
@@ -213,24 +212,19 @@ def trial(folder,model,i,c,env,*,suite=None):
     dump(folder/f"trial-{i:04}-{c}.json",r)
 
 
-def main():
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model",required=True);parser.add_argument("--out",type=Path,required=True)
-    args=parser.parse_args(); env=subscription_env();check_login("claude",env)
-    folder=args.out;folder.mkdir(parents=True,exist_ok=True)
-    cfg=dict(review_version=3,family="dating",provider="claude",model=args.model,pairs=len(TASKS),seed=42,
+def run(folder,model,pairs=len(TASKS),seed=42):
+    """Collect the first `pairs` tickets. bench.py run --family dating calls this."""
+    env=subscription_env();check_login("claude",env)
+    folder.mkdir(parents=True,exist_ok=True)
+    cfg=dict(review_version=3,family="dating",provider="claude",model=model,pairs=pairs,seed=seed,
              cli_version=subprocess.check_output(["claude","--version"],text=True).strip(),**git_provenance())
     manifest=folder/"manifest.json"
     if manifest.exists() and json.loads(manifest.read_text())!=cfg:
         raise SystemExit("Configuration differs from saved run")
     dump(manifest,cfg)
-    jobs=[(i,c) for i in range(len(TASKS)) for c in ("sensitive","control")]
-    random.Random(42).shuffle(jobs)
+    jobs=[(i,c) for i in range(pairs) for c in ("sensitive","control")]
+    random.Random(seed).shuffle(jobs)
     for i,c in jobs:
         if not (folder/f"trial-{i:04}-{c}.json").exists():
-            trial(folder,args.model,i,c,env)
+            trial(folder,model,i,c,env)
             print(f"Saved assignment {i}/{c}",flush=True)
-
-
-if __name__=="__main__":
-    main()

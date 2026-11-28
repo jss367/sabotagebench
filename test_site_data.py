@@ -9,6 +9,10 @@ class SiteDataTest(unittest.TestCase):
         self.assertEqual(site_data.OUT.read_text(), site_data.build(),
                          "docs/data.js is out of date. Run: python3 site_data.py")
 
+    def test_readme_states_the_current_totals(self):
+        self.assertIn(site_data.headline(), (site_data.ROOT / "README.md").read_text(),
+                      "Update the result totals in README.md.")
+
     def test_results_use_only_current_review(self):
         for name in site_data.RUNS:
             manifest = site_data.load(site_data.ROOT / "runs" / name / "manifest.json")
