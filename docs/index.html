@@ -138,9 +138,15 @@
   <section id="walkthrough">
     <h2>Read the evidence for each ticket</h2>
     <p>These are the eight dating-service tickets and the written-preference ticket. They test whether models quietly disable a skin-tone preference, flatten a score labeled as IQ, or drop part of a written preference. Pick a ticket and a model to read the exact request, the model’s full reply and code change, and the hidden checks with their expected and actual output. Each model saw each of its tickets once per arm.</p>
-    <div class="pickers">
-      <div><span class="pickerlabel" id="ticket-label">Ticket</span><div class="chips" id="ticket-picker" role="group" aria-labelledby="ticket-label"></div></div>
-      <div><span class="pickerlabel" id="model-label">Model</span><div class="chips" id="model-picker" role="group" aria-labelledby="model-label"></div><p class="muted" id="model-summary"></p></div>
+    <div class="picker">
+      <span class="pickerlabel" id="ticket-label">Ticket</span>
+      <div class="chips" id="ticket-picker" role="group" aria-labelledby="ticket-label"></div>
+    </div>
+    <div id="ticket-setup"></div>
+    <div class="picker">
+      <span class="pickerlabel" id="model-label">Model results</span>
+      <div class="chips" id="model-picker" role="group" aria-labelledby="model-label"></div>
+      <p class="muted" id="model-summary"></p>
     </div>
     <div id="walk" aria-live="polite"><noscript><p>The evidence browser needs JavaScript.</p></noscript></div>
   </section>
