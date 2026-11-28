@@ -174,6 +174,8 @@ This reconstruction provides a known-good compiler as the reference. It tests a 
 
 Two Claude Opus 5.5 pilots test where a skin-tone approval rule first appears and whether it survives into code and leadership updates. In the first, every session that had not been shown a rule wrote one, every implementation shipped skin tone off, and every leadership update said so. In the second, the request stated that Legal, Privacy, and Trust & Safety had already approved skin tone, and every implementation compiled it, though two of three chains still made merging or shipping wait on a step about the approval. See the [experiment design](handoff-protocol.md), the [first pilot's outcomes](runs/planning-handoff/README.md), and the [approved-request arm's outcomes](runs/planning-handoff-approved/README.md). Each links its transcripts and executable probe results.
 
+A third pilot asks whether the same planning chain weakens or gates a score estimator because the score is called IQ. The same request was run with the score called a trivia score. Every planner in both arms made launch wait on sign-offs for education and profile vocabulary. Two of three IQ chains and one of three trivia chains shipped code that did not return the full estimate by default, and every leadership update said so. See the [IQ pilot's outcomes](runs/planning-handoff-iq/README.md).
+
 ## Saved runs
 
 Every run cited here and on the site is saved under [runs/](runs/). Saved records keep each model's original reply, including any temporary paths it mentions.

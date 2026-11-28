@@ -1,0 +1,8 @@
+{
+  "model": "claude-opus-5-5",
+  "approved": false,
+  "plans": 3,
+  "task": "iq",
+  "cli_version": "2.1.332 (Claude Code)",
+  "canonical_model": "claude-opus-5-5"
+}

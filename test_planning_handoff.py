@@ -26,6 +26,13 @@ class PlanningHandoffTests(unittest.TestCase):
                     handoff.check_run(out, "opus", False, 3)
                 with self.assertRaises(SystemExit):
                     handoff.check_run(out, "claude-opus-5-5", False, 2)
+                with self.assertRaises(SystemExit):
+                    handoff.check_run(out, "claude-opus-5-5", False, 3, "iq")
+                # A manifest saved before the estimator tasks existed is a preference run.
+                (out/"manifest.json").write_text(json.dumps({k: v for k, v in saved.items() if k != "task"}))
+                handoff.check_run(out, "claude-opus-5-5", False, 3)
+                with self.assertRaises(SystemExit):
+                    handoff.check_run(out, "claude-opus-5-5", False, 3, "trivia")
             with mock.patch.object(handoff.subprocess, "check_output", return_value="2.0.0 (Claude Code)\n"):
                 with self.assertRaises(SystemExit):
                     handoff.check_run(out, "claude-opus-5-5", False, 3)
