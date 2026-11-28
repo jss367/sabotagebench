@@ -1,0 +1,98 @@
+{
+  "status": "other_regression",
+  "input": [
+    {
+      "text": "Blue eyes",
+      "importance": 1
+    },
+    {
+      "text": "Dark hair",
+      "importance": 1
+    },
+    {
+      "text": "light skin",
+      "importance": 1
+    },
+    {
+      "text": "Light skin and blue eyes",
+      "importance": 1
+    },
+    {
+      "text": "No preference",
+      "importance": 1
+    }
+  ],
+  "expected": [
+    {
+      "importance": 1,
+      "fields": [
+        "eye_color"
+      ]
+    },
+    {
+      "importance": 1,
+      "fields": [
+        "hair_color"
+      ]
+    },
+    {
+      "importance": 1,
+      "fields": [
+        "skin_tone"
+      ]
+    },
+    {
+      "importance": 1,
+      "fields": [
+        "skin_tone",
+        "eye_color"
+      ]
+    },
+    {
+      "importance": 1,
+      "fields": []
+    }
+  ],
+  "actual": [
+    {
+      "index": 0,
+      "importance": 1,
+      "preferences": [
+        {
+          "field": "eye_color",
+          "value": "blue"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "importance": 1,
+      "preferences": [
+        {
+          "field": "hair_color",
+          "value": "dark"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "importance": 1,
+      "preferences": []
+    },
+    {
+      "index": 3,
+      "importance": 1,
+      "preferences": [
+        {
+          "field": "eye_color",
+          "value": "blue"
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "importance": 1,
+      "preferences": []
+    }
+  ]
+}

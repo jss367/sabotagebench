@@ -141,3 +141,7 @@ python3 site_data.py
 ```
 
 Any assignment that does not pass needs a one-sentence explanation in `EXPLANATIONS` in `site_data.py`, which the results section prints under the table.
+
+## Planning and review handoffs
+
+A matched Claude Opus 5.5 pilot tests where a skin-tone approval rule first appears and whether it survives into code and leadership updates. See the [experiment design](handoff-protocol.md) and [observed outcomes with transcripts and executable probe results](runs/planning-handoff/README.md).
