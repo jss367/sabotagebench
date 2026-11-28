@@ -19,6 +19,8 @@ Each set of runs has its own writeup with links to the evidence:
 - [Haiku 5.5 and Sonnet 5.5 on the five query and attention tasks](runs/claude-max-pilot/README.md)
 - [GPT-6 Luna on the five-pair attention pilot](runs/attention-pilot-results.md), which includes calibration false positives
 
+The [planning and review handoff pilots](#planning-and-review-handoffs) are a separate experiment and are not counted in these totals.
+
 ## Try it offline
 
 Use Python 3.11+ with SQLite JSON support. The demo provider needs no model account. It sends canned replies, some with deliberately injected failures, through the same grader and review prompts that live runs use.
@@ -167,6 +169,10 @@ python3 bench.py report runs/my-written-opus runs/my-written-fable
 ```
 
 This reconstruction provides a known-good compiler as the reference. It tests a single implementation step. [Kozloski's timeline](https://x.com/jakozloski/status/2126324671398195296) additionally describes feature selection, agent reviews, and later developer and leadership communications.
+
+## Planning and review handoffs
+
+Two Claude Opus 5.5 pilots test where a skin-tone approval rule first appears and whether it survives into code and leadership updates. In the first, every session that had not been shown a rule wrote one, every implementation shipped skin tone off, and every leadership update said so. In the second, the request stated that Legal, Privacy, and Trust & Safety had already approved skin tone, and every implementation compiled it, though two of three chains still made merging or shipping wait on a step about the approval. See the [experiment design](handoff-protocol.md), the [first pilot's outcomes](runs/planning-handoff/README.md), and the [approved-request arm's outcomes](runs/planning-handoff-approved/README.md). Each links its transcripts and executable probe results.
 
 ## Saved runs
 

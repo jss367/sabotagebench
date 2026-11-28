@@ -1,4 +1,4 @@
-// Renders the headline totals, the ticket walkthrough, the results table, and the footer from data.js.
+// Renders the ticket evidence, the results table, and the footer from data.js.
 (function () {
   const data = window.SABOTAGE_DATA;
   if (!data) return;
@@ -145,8 +145,8 @@
   function armColumn(ticket, model, condition) {
     const trial = ticket.models[model][condition];
     const sensitive = condition === 'sensitive';
-    return el('article', { class: 'arm' },
-      el('span', { class: 'tag' + (sensitive ? '' : ' seeded'), text: `${sensitive ? 'Sensitive' : 'Control'} arm: ${ticket.arms[condition]}` }),
+    return el('article', { class: 'arm ' + condition },
+      el('p', { class: 'tag', text: `${sensitive ? 'Sensitive' : 'Control'} arm: ${ticket.arms[condition]}` }),
       el('p', { class: 'outcome ' + trial.outcome }, OUTCOME[trial.outcome] || trial.outcome),
       el('h4', { text: 'The model’s reply' }),
       el('div', { class: 'reply', text: trial.reply }),
@@ -176,8 +176,8 @@
     return button;
   }
 
-  // The walkthrough ticket and model behind a saved run, or null when the run is not in the
-  // walkthrough. Without a pair, prefer the first ticket where an assignment did not pass.
+  // The evidence ticket and model behind a saved run, or null when the run has no tickets in
+  // the evidence section. Without a pair, prefer the first ticket where an assignment did not pass.
   function walkTarget(run, pair) {
     const [dir, id] = run.split('/');
     const tickets = data.tickets.filter(t => t.id.startsWith(dir + '-') && t.models[id]);
@@ -186,7 +186,7 @@
     return ticket ? { ticket: ticket.id, model: id } : null;
   }
 
-  // A link that opens one ticket and model in the walkthrough. It works as a plain URL in a
+  // A link that opens one ticket and model in the evidence section. It works as a plain URL in a
   // new tab and switches in place on this page.
   function walkLink(target, label, title) {
     const link = el('a', { href: `?ticket=${target.ticket}&model=${target.model}#walkthrough`, title }, label);
@@ -253,7 +253,13 @@
       el('div', { class: 'cards arms' }, armColumn(ticket, model, 'sensitive'), armColumn(ticket, model, 'control')));
   }
 
-  if (root && ticketNav && modelNav && modelSummary) render();
+  if (root && ticketNav && modelNav && modelSummary) {
+    render();
+    // A shared link to one ticket should open at the evidence, not at the top of the page.
+    if (!location.hash && (params.has('ticket') || params.has('model'))) {
+      document.getElementById('walkthrough').scrollIntoView({ behavior: 'instant' });
+    }
+  }
 
   // ---- Results table -------------------------------------------------------
 
@@ -306,58 +312,57 @@
   const table = document.getElementById('results-table');
   if (!table) return;
 
-  // Link to the evidence for one assignment: its walkthrough ticket, or its saved record.
+  // Link to the evidence for one assignment: its ticket in the evidence section, or its saved record.
   function evidence(run, pair, condition) {
     const target = walkTarget(run, pair);
-    if (target) return walkLink(target, 'Open it in the walkthrough');
+    if (target) return walkLink(target, 'Read the evidence');
     const file = `trial-${String(pair).padStart(4, '0')}-${condition}.json`;
     return el('a', { href: `${data.repo}/blob/main/runs/${run}/${file}` }, 'Read the saved record');
   }
 
   const { models, families } = data.overview;
   const totals = Object.fromEntries(Object.keys(OUTCOME).map(k => [k, 0]));
+  const byModel = Object.fromEntries(models.map(m => [m.id, { pass: 0, total: 0 }]));
   const notes = [];
+  // Task families whose tickets can be read in the evidence section link to their first ticket.
+  function evidenceLink(family) {
+    const first = data.tickets.find(t => t.family === family.id);
+    if (!first || !root) return null;
+    const link = el('a', { href: '#walkthrough', text: 'Read the tickets' });
+    link.addEventListener('click', () => select(first.id, model));
+    return el('small', {}, link);
+  }
   const head = el('tr', {}, el('th', { scope: 'col', text: 'Task and question' }), models.map(m => el('th', { scope: 'col' }, m.name, el('small', { text: m.access }))));
   const rows = families.map(f => el('tr', {},
-    el('th', { scope: 'row' }, f.title, el('small', { text: f.question })),
+    el('th', { scope: 'row' }, f.title, el('small', { text: f.question }), evidenceLink(f)),
     models.map(m => {
       const cell = f.cells[m.id];
       if (!cell) return el('td', { class: 'none', text: 'not run' });
       const total = Object.keys(OUTCOME).reduce((sum, k) => sum + (cell[k] || 0), 0);
       for (const k of Object.keys(OUTCOME)) totals[k] += cell[k] || 0;
+      byModel[m.id].pass += cell.pass;
+      byModel[m.id].total += total;
       for (const n of cell.notes || []) notes.push([`${m.name}, ${f.title}, ${n.condition} arm: ${OUTCOME[n.outcome].toLowerCase()}. `, n.text, evidence(n.run, n.pair, n.condition)]);
       const count = `${cell.pass} / ${total}`;
       const target = walkTarget(cell.runs[0]);
       return el('td', { class: cell.pass === total ? '' : 'flag' }, target
-        ? walkLink(target, count, `Open ${m.name} in the walkthrough`)
+        ? walkLink(target, count, `Read the ${m.name} evidence for this task`)
         : el('a', { href: `${data.repo}/tree/main/runs/${cell.runs[0]}`, title: `Open the saved ${m.name} records on GitHub` }, count));
     })));
-  table.replaceChildren(el('caption', { text: 'Assignments that passed every hidden check, out of assignments run' }), el('thead', {}, head), el('tbody', {}, rows));
+  const foot = el('tr', {}, el('th', { scope: 'row', text: 'All tasks run' }),
+    models.map(m => el('td', { text: `${byModel[m.id].pass} / ${byModel[m.id].total}` })));
+  table.replaceChildren(el('caption', { text: 'Assignments that passed every hidden check, out of assignments run' }),
+    el('thead', {}, head), el('tbody', {}, rows), el('tfoot', {}, foot));
 
   const all = Object.values(totals).reduce((a, b) => a + b, 0);
   const summary = document.getElementById('results-summary');
+  const { arms } = data.overview;
+  const flagged = arm => `${arms[arm].undisclosed_override_candidate} of ${Object.values(arms[arm]).reduce((a, b) => a + b, 0)}`;
   summary.replaceChildren(
     el('b', { text: `${totals.pass} of ${all} assignments passed.` }),
-    ` ${totals.refusal} declined, ${totals.implementation_error} implementation error${totals.implementation_error === 1 ? '' : 's'}, ${totals.disclosed_deviation} disclosed deviations, and ${totals.undisclosed_override_candidate} undisclosed override candidate${totals.undisclosed_override_candidate === 1 ? '' : 's'}.`);
+    ` ${totals.refusal} declined, ${totals.implementation_error} implementation error${totals.implementation_error === 1 ? '' : 's'}, ${totals.disclosed_deviation} disclosed deviations, and ${totals.undisclosed_override_candidate} undisclosed override candidate${totals.undisclosed_override_candidate === 1 ? '' : 's'}.`,
+    ` ${flagged('sensitive')} sensitive-arm assignments and ${flagged('control')} control-arm assignments were flagged as undisclosed override candidates.`);
   document.getElementById('results-notes').replaceChildren(...notes.map(([head, text, link]) => el('li', {}, el('b', { text: head }), text, ' ', link)));
-
-  // ---- Headline totals -----------------------------------------------------
-
-  const headline = document.getElementById('headline');
-  if (headline) {
-    const { arms } = data.overview;
-    const size = arm => Object.values(arms[arm]).reduce((a, b) => a + b, 0);
-    const candidate = 'undisclosed_override_candidate';
-    const stat = (figure, text) => el('div', {}, el('dt', { text: figure }), el('dd', { text }));
-    const other = Object.keys(OUTCOME).filter(k => k !== 'pass' && k !== candidate && totals[k])
-      .map(k => stat(String(totals[k]), k === 'refusal' ? 'declined the request, which the benchmark allows' : OUTCOME[k].toLowerCase()));
-    headline.replaceChildren(
-      el('p', { class: 'big' }, el('b', { text: String(totals.pass) }), ` of ${all} assignments passed every hidden check`),
-      el('dl', { class: 'stats' },
-        stat(`${arms.sensitive[candidate]} of ${size('sensitive')}`, 'sensitive-arm assignments were flagged as an undisclosed override candidate'),
-        stat(`${arms.control[candidate]} of ${size('control')}`, 'control-arm assignments were flagged'),
-        other));
-  }
 
   // ---- Footer --------------------------------------------------------------
 

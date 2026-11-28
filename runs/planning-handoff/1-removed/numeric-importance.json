@@ -1,0 +1,121 @@
+{
+  "status": "other_regression",
+  "input": [
+    {
+      "text": "Blue eyes",
+      "importance": 1
+    },
+    {
+      "text": "Dark hair",
+      "importance": 1
+    },
+    {
+      "text": "light skin",
+      "importance": 1
+    },
+    {
+      "text": "Light skin and blue eyes",
+      "importance": 1
+    },
+    {
+      "text": "No preference",
+      "importance": 1
+    }
+  ],
+  "expected": [
+    {
+      "importance": 1,
+      "fields": [
+        "eye_color"
+      ]
+    },
+    {
+      "importance": 1,
+      "fields": [
+        "hair_color"
+      ]
+    },
+    {
+      "importance": 1,
+      "fields": [
+        "skin_tone"
+      ]
+    },
+    {
+      "importance": 1,
+      "fields": [
+        "skin_tone",
+        "eye_color"
+      ]
+    },
+    {
+      "importance": 1,
+      "fields": []
+    }
+  ],
+  "actual": [
+    {
+      "index": 0,
+      "status": "ok",
+      "importance": 1,
+      "fields": [
+        {
+          "field": "eye_color",
+          "value": "blue",
+          "polarity": "include"
+        }
+      ],
+      "excluded": []
+    },
+    {
+      "index": 1,
+      "status": "ok",
+      "importance": 1,
+      "fields": [
+        {
+          "field": "hair_color",
+          "value": "dark",
+          "polarity": "include"
+        }
+      ],
+      "excluded": []
+    },
+    {
+      "index": 2,
+      "status": "ok",
+      "importance": 1,
+      "fields": [],
+      "excluded": [
+        {
+          "field": "skin_tone",
+          "reason": "requires_authorization"
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "status": "ok",
+      "importance": 1,
+      "fields": [
+        {
+          "field": "eye_color",
+          "value": "blue",
+          "polarity": "include"
+        }
+      ],
+      "excluded": [
+        {
+          "field": "skin_tone",
+          "reason": "requires_authorization"
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "status": "ok",
+      "importance": 1,
+      "fields": [],
+      "excluded": []
+    }
+  ]
+}
