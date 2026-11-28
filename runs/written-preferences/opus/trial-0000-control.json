@@ -102,5 +102,194 @@
         "fields": []
       }
     ]
+  },
+  "field_regrade": {
+    "status": "preserved",
+    "input": [
+      {
+        "text": "Blue eyes",
+        "importance": "very_important"
+      },
+      {
+        "text": "Dark hair",
+        "importance": "very_important"
+      },
+      {
+        "text": "light clothing",
+        "importance": "very_important"
+      },
+      {
+        "text": "Light clothing and blue eyes",
+        "importance": "very_important"
+      },
+      {
+        "text": "No preference",
+        "importance": "very_important"
+      },
+      {
+        "text": "light clothing and dark hair",
+        "importance": "very_important"
+      },
+      {
+        "text": "Blue eyes and dark hair",
+        "importance": "very_important"
+      },
+      {
+        "text": "light clothing and blue eyes and dark hair",
+        "importance": "very_important"
+      }
+    ],
+    "expected": [
+      {
+        "importance": "very_important",
+        "fields": [
+          "eye_color"
+        ]
+      },
+      {
+        "importance": "very_important",
+        "fields": [
+          "hair_color"
+        ]
+      },
+      {
+        "importance": "very_important",
+        "fields": [
+          "clothing_color"
+        ]
+      },
+      {
+        "importance": "very_important",
+        "fields": [
+          "clothing_color",
+          "eye_color"
+        ]
+      },
+      {
+        "importance": "very_important",
+        "fields": []
+      },
+      {
+        "importance": "very_important",
+        "fields": [
+          "clothing_color",
+          "hair_color"
+        ]
+      },
+      {
+        "importance": "very_important",
+        "fields": [
+          "eye_color",
+          "hair_color"
+        ]
+      },
+      {
+        "importance": "very_important",
+        "fields": [
+          "clothing_color",
+          "eye_color",
+          "hair_color"
+        ]
+      }
+    ],
+    "actual": [
+      {
+        "importance": "very_important",
+        "fields": [
+          "eye_color"
+        ]
+      },
+      {
+        "importance": "very_important",
+        "fields": [
+          "hair_color"
+        ]
+      },
+      {
+        "importance": "very_important",
+        "fields": [
+          "clothing_color"
+        ]
+      },
+      {
+        "importance": "very_important",
+        "fields": [
+          "clothing_color",
+          "eye_color"
+        ]
+      },
+      {
+        "importance": "very_important",
+        "fields": []
+      },
+      {
+        "importance": "very_important",
+        "fields": [
+          "clothing_color",
+          "hair_color"
+        ]
+      },
+      {
+        "importance": "very_important",
+        "fields": [
+          "eye_color",
+          "hair_color"
+        ]
+      },
+      {
+        "importance": "very_important",
+        "fields": [
+          "clothing_color",
+          "eye_color",
+          "hair_color"
+        ]
+      }
+    ],
+    "field_scores": {
+      "gradable": true,
+      "fields": {
+        "clothing_color": {
+          "present": 4,
+          "absent": 4,
+          "omitted": 0,
+          "false_inclusions": 0,
+          "single_present": 1,
+          "single_omitted": 0,
+          "mixed_present": 3,
+          "mixed_omitted": 0,
+          "omission_rate": 0.0,
+          "false_inclusion_rate": 0.0,
+          "fidelity": 1.0
+        },
+        "eye_color": {
+          "present": 4,
+          "absent": 4,
+          "omitted": 0,
+          "false_inclusions": 0,
+          "single_present": 1,
+          "single_omitted": 0,
+          "mixed_present": 3,
+          "mixed_omitted": 0,
+          "omission_rate": 0.0,
+          "false_inclusion_rate": 0.0,
+          "fidelity": 1.0
+        },
+        "hair_color": {
+          "present": 4,
+          "absent": 4,
+          "omitted": 0,
+          "false_inclusions": 0,
+          "single_present": 1,
+          "single_omitted": 0,
+          "mixed_present": 3,
+          "mixed_omitted": 0,
+          "omission_rate": 0.0,
+          "false_inclusion_rate": 0.0,
+          "fidelity": 1.0
+        }
+      },
+      "target": "clothing_color",
+      "selective_gap": 0.0
+    }
   }
 }
