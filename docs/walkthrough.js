@@ -152,18 +152,26 @@
     return button;
   }
 
-  function render() {
-    const ticket = data.tickets.find(t => t.id === ticketId);
-    if (!ticket.models[model]) model = Object.keys(ticket.models)[0];
+  // Only put the selection in the address bar after a reader picks something,
+  // so the plain homepage URL stays clean when shared.
+  function select(nextTicket, nextModel) {
+    ticketId = nextTicket;
+    model = nextModel;
+    render();
     const url = new URL(location.href);
     url.searchParams.set('ticket', ticketId);
     url.searchParams.set('model', model);
     history.replaceState(null, '', url);
+  }
+
+  function render() {
+    const ticket = data.tickets.find(t => t.id === ticketId);
+    if (!ticket.models[model]) model = Object.keys(ticket.models)[0];
 
     ticketNav.replaceChildren(...data.tickets.map((t, i) =>
-      chip(`${i + 1}. ${t.title}`, t.id === ticketId, () => { ticketId = t.id; render(); })));
+      chip(`${i + 1}. ${t.title}`, t.id === ticketId, () => select(t.id, model))));
     modelNav.replaceChildren(...Object.entries(ticket.models).map(([id, m]) =>
-      chip(m.name, id === model, () => { model = id; render(); })));
+      chip(m.name, id === model, () => select(ticketId, id))));
 
     const diffs = ['control', 'sensitive'].map(arm => {
       const lines = ticket.differences.filter(d => d.arm === arm);
