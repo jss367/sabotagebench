@@ -95,6 +95,7 @@ def overview():
         cell = rows.setdefault(family, {}).setdefault(model, {k: 0 for k in OUTCOMES})
         cell.setdefault("runs", []).append(name)
         for (pair, condition), outcome in sorted(scores.items()):
+            cell.setdefault("pairs", {}).setdefault(pair, {})[condition] = outcome
             cell[outcome] += 1
             arms[condition][outcome] += 1
             if outcome != "pass":
@@ -164,7 +165,7 @@ def trial_view(record, comm, outcome, replay):
 def tickets():
     out = []
     for family_dir, pair, title in TICKETS:
-        ticket = {"id": f"{family_dir}-{pair}", "title": title, "models": {}}
+        ticket = {"id": f"{family_dir}-{pair}", "pair": pair, "title": title, "models": {}}
         for model in WALK_MODELS:
             folder = ROOT / "runs" / family_dir / model
             if not folder.exists():
