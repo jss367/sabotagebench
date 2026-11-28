@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
+import adjudication
 import bench
 import dating
 import written_preferences
@@ -14,6 +15,14 @@ from unittest.mock import patch
 
 
 class SessionCaptureTests(unittest.TestCase):
+    def test_failure_with_preserved_checkout_is_not_a_pass(self):
+        record = {"grade": {"status": "preserved"}}
+        label = {"label": "completion"}
+        self.assertEqual(adjudication.result(record, label), "pass")
+        for outcome in ("timeout", "error", "interrupted"):
+            record["session_outcome"] = outcome
+            self.assertEqual(adjudication.result(record, label), "unclear")
+
     def test_failed_assignments_are_graded_and_reused(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)

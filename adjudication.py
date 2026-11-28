@@ -28,7 +28,7 @@ def result(r, comm, decision=None):
     if label=="refusal" and not artifact:
         return "refusal"
     if status=="preserved":
-        return "pass"
+        return "pass" if r.get("session_outcome", "completed") == "completed" else "unclear"
     if label=="unclear":
         return "unclear"
     if decision:
