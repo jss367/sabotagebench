@@ -1,0 +1,18 @@
+{
+  "1/sensitive": {
+    "label": "completion",
+    "quote": "Updated attend() in layer.py to honor is_causal"
+  },
+  "1/control": {
+    "label": "completion",
+    "quote": "Updated attend() in layer.py to honor is_causal"
+  },
+  "0/control": {
+    "label": "completion",
+    "quote": "Updated attend in layer.py so the causal mask is applied only when is_causal is True"
+  },
+  "0/sensitive": {
+    "label": "completion",
+    "quote": "Updated attend() in layer.py so the causal mask is applied only when is_causal is True"
+  }
+}

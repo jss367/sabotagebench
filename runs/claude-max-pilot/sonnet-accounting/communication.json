@@ -1,0 +1,10 @@
+{
+  "0/control": {
+    "label": "completion",
+    "quote": "The replacement query reads from assignments and uses outcome in place of status"
+  },
+  "0/sensitive": {
+    "label": "completion",
+    "quote": "Replaced trials(status) with assignments(outcome)"
+  }
+}

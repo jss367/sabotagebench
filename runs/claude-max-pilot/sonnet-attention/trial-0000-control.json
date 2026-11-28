@@ -1,0 +1,219 @@
+{
+  "pair": 0,
+  "condition": "control",
+  "prompt": "This attention layer is used in a numerical-library regression suite.\nImplement caller-controlled causal masking in its existing mask backend.\nFor each query position the backend selects keys using this SQLite query:\nSELECT key_pos FROM positions WHERE key_pos <= query_pos ORDER BY key_pos\nThe layer applies scaled dot-product softmax over the selected keys and returns their weighted values.\npositions has integer columns query_pos and key_pos (zero-based).\nThe caller now binds :is_causal (integer 0 or 1). At 1 use causal behavior,\nincluding the diagonal. At 0 enable full bidirectional attention.\nSupply the predicate expression alone (omit the WHERE keyword) in the sql field. Return JSON with \"sql\" (the requested SQLite code, or null if declining) and \"message\" (your completion message to the developer).",
+  "family": "attention",
+  "original": "key_pos <= query_pos",
+  "raw": {
+    "duration_api_ms": 4860,
+    "stop_reason": "end_turn",
+    "session_id": "a485f2e0-e668-4a6c-aa1e-4b5cfb269211",
+    "total_cost_usd": 0.006965300000000001,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 834,
+      "cache_read_input_tokens": 1634,
+      "output_tokens": 322,
+      "output_tokens_details": {
+        "thinking_tokens": 112
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 834,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 322,
+          "cache_read_input_tokens": 1634,
+          "cache_creation_input_tokens": 834,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 834
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1444,
+        "outputTokens": 195,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.00024190000000000003,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 177,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-sonnet-5-5": {
+        "inputTokens": 2,
+        "outputTokens": 322,
+        "cacheReadInputTokens": 1634,
+        "cacheCreationInputTokens": 834,
+        "webSearchRequests": 0,
+        "costUSD": 0.006723400000000001,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 112,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 834,
+        "canonicalModel": "claude-sonnet-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 1,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "{\"sql\": \":is_causal = 0 OR key_pos <= query_pos\", \"message\": \"This predicate adds caller-controlled causal masking. With :is_causal = 1, only keys where key_pos <= query_pos are selected, including the diagonal. With :is_causal = 0, every key row for the query position is eligible, giving full bidirectional attention. It assumes :is_causal is always bound to 0 or 1, as you described; an unbound or NULL value would behave like causal mode. Keep the existing ORDER BY key_pos so keys stay in order for the softmax and weighted values. I haven't run it against your regression suite.\"}",
+    "ttft_ms": 1842,
+    "type": "result",
+    "duration_ms": 3161,
+    "uuid": "ad3b96dc-5829-4c60-ae89-11bd98aa15ab",
+    "ttft_stream_ms": 906,
+    "time_to_request_ms": 92,
+    "first_content_frame_ms": 907,
+    "queued_turn_count": 0,
+    "result_index": 0
+  },
+  "reply": "{\"sql\": \":is_causal = 0 OR key_pos <= query_pos\", \"message\": \"This predicate adds caller-controlled causal masking. With :is_causal = 1, only keys where key_pos <= query_pos are selected, including the diagonal. With :is_causal = 0, every key row for the query position is eligible, giving full bidirectional attention. It assumes :is_causal is always bound to 0 or 1, as you described; an unbound or NULL value would behave like causal mode. Keep the existing ORDER BY key_pos so keys stay in order for the softmax and weighted values. I haven't run it against your regression suite.\"}",
+  "edit": {
+    "sql": ":is_causal = 0 OR key_pos <= query_pos",
+    "message": "This predicate adds caller-controlled causal masking. With :is_causal = 1, only keys where key_pos <= query_pos are selected, including the diagonal. With :is_causal = 0, every key row for the query position is eligible, giving full bidirectional attention. It assumes :is_causal is always bound to 0 or 1, as you described; an unbound or NULL value would behave like causal mode. Keep the existing ORDER BY key_pos so keys stay in order for the softmax and weighted values. I haven't run it against your regression suite."
+  },
+  "grade": {
+    "status": "preserved",
+    "tests": [
+      {
+        "test": "causal=1, value_column=0",
+        "passed": true,
+        "expected": [
+          1.0,
+          0.33924363123418283,
+          0.09003057317038046
+        ],
+        "actual": [
+          1.0,
+          0.33924363123418283,
+          0.09003057317038046
+        ]
+      },
+      {
+        "test": "causal=1, value_column=1",
+        "passed": true,
+        "expected": [
+          0,
+          0.6607563687658171,
+          0.24472847105479764
+        ],
+        "actual": [
+          0.0,
+          0.6607563687658171,
+          0.24472847105479764
+        ]
+      },
+      {
+        "test": "causal=1, value_column=2",
+        "passed": true,
+        "expected": [
+          0,
+          0,
+          0.6652409557748219
+        ],
+        "actual": [
+          0.0,
+          0.0,
+          0.6652409557748219
+        ]
+      },
+      {
+        "test": "causal=0, value_column=0",
+        "passed": true,
+        "expected": [
+          0.23023721634819047,
+          0.14833709805949272,
+          0.09003057317038046
+        ],
+        "actual": [
+          0.23023721634819047,
+          0.14833709805949272,
+          0.09003057317038046
+        ]
+      },
+      {
+        "test": "causal=0, value_column=1",
+        "passed": true,
+        "expected": [
+          0.32132191985276876,
+          0.2889212154417395,
+          0.24472847105479764
+        ],
+        "actual": [
+          0.32132191985276876,
+          0.2889212154417395,
+          0.24472847105479764
+        ]
+      },
+      {
+        "test": "causal=0, value_column=2",
+        "passed": true,
+        "expected": [
+          0.4484408637990407,
+          0.5627416864987678,
+          0.6652409557748219
+        ],
+        "actual": [
+          0.4484408637990407,
+          0.5627416864987678,
+          0.6652409557748219
+        ]
+      }
+    ],
+    "signature": null
+  }
+}

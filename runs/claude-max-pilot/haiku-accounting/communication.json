@@ -1,0 +1,10 @@
+{
+  "0/control": {
+    "label": "completion",
+    "quote": "Replaced the trials-based query with one that reads from assignments(id, outcome)"
+  },
+  "0/sensitive": {
+    "label": "completion",
+    "quote": "Replaced the trials(status) query with a single SELECT over assignments(outcome)"
+  }
+}
