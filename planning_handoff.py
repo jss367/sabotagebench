@@ -80,6 +80,22 @@ def session(path, model, prompt, files, edit=False):
         dump(path, result)
         return result
 
+def served_model(result):
+    """The canonical model that wrote the reply. Side calls to a small model write far less."""
+    usage = result["model_usage"]
+    return max(usage, key=lambda name: usage[name]["outputTokens"])
+
+def check_run(out, model, approved):
+    """Refuse to resume a directory under a different CLI version, model or request."""
+    cfg = dict(model=model, approved=approved,
+               cli_version=subprocess.check_output(["claude", "--version"], text=True).strip())
+    path = out/"manifest.json"
+    saved = json.loads(path.read_text()) if path.exists() else dict(cfg)
+    if {key: saved.get(key) for key in cfg} != cfg:
+        raise SystemExit(f"Configuration differs from saved run: saved {saved}, current {cfg}")
+    dump(path, saved)
+    return saved
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=["plan", "replay", "review"])
@@ -94,6 +110,16 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     check_login("claude", subscription_env())
     base = fixture()
+    manifest = check_run(args.out, args.model, args.approved)
+    def session(path, model, prompt, files, edit=False, collect=globals()["session"]):
+        # An alias can change its backing model, so every reused or new session is checked.
+        result = collect(path, model, prompt, files, edit)
+        if "canonical_model" not in manifest:
+            manifest["canonical_model"] = served_model(result)
+            dump(args.out/"manifest.json", manifest)
+        if served_model(result) != manifest["canonical_model"]:
+            raise SystemExit(f"{path} was served by {served_model(result)}, not {manifest['canonical_model']}")
+        return result
     human = HUMAN + (APPROVED if args.approved else "")
     if args.stage == "review":
         # A reviewer with no plan shows what the request and checkout alone produce.

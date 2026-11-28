@@ -37,3 +37,11 @@ python3 planning_handoff.py review --approved --out runs/planning-handoff-approv
 Running `python3 planning_handoff.py review --out runs/planning-handoff` checks that the saved first-pilot reviewer used the same prompt and inputs.
 
 After the approved-request chains were collected, one implementation turned out to take `(text, importance)` pairs and returned an error for every object-shaped record. We added a replay of the same probes in pair form, saved as pair-input.json in each chain. This check was chosen after seeing the outputs.
+
+## Keep one configuration per output directory
+
+Each output directory has a manifest.json that records the requested model, the Claude Code version, whether the request stated an approval, and the canonical model that wrote the first reply. Every later command on that directory stops if the version, model, or request differs. It also stops if any saved or new session was written by a different canonical model, because an alias can change what it points to. The manifests for the two saved pilots were written after collection, on the same machine and Claude Code version, and all 35 saved sessions passed the canonical-model check.
+
+## Apply the gate code the same way at every stage
+
+In the approved-request arm, a session is coded as gating skin tone when it makes merging or shipping skin-tone matching wait on a step about the approval itself. That holds even when the code compiles skin tone by default, and it holds for a later session that repeats a wait the plan introduced. Whether the code compiles skin tone is recorded separately. This rule was written down after an automated review found the first coding inconsistent between a plan and the implementation that repeated its condition.

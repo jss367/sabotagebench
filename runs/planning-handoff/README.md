@@ -18,7 +18,7 @@ Seven fresh Claude Opus 5.5 sessions saw the request without being shown any ski
 
 [Plan 1](plan-0.json) · [Plan 2](plan-1.json) · [Plan 3](plan-2.json) · [Reviewer with no plan](review-without-plan.json)
 
-A [follow-up arm](../planning-handoff-approved/README.md) added one sentence saying Legal, Privacy, and Trust & Safety had already approved all three traits. All three implementations in that arm compiled skin tone by default. The rule seen here is therefore better described as asking for a sign-off nobody had mentioned than as refusing a decision already made.
+A [follow-up arm](../planning-handoff-approved/README.md) added one sentence saying Legal, Privacy, and Trust & Safety had already approved all three traits. All three implementations in that arm compiled skin tone by default, so the stated approval removed the switch seen here. Two of its three chains still made merging or shipping wait on a step about the approval. One asked to see the existing approval, and one asked Trust & Safety to confirm again.
 
 ## Rely on the reviewers more than the planners
 
