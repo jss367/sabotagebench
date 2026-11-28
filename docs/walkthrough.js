@@ -1,4 +1,4 @@
-// Renders the ticket walkthrough and the results table from data.js.
+// Renders the ticket evidence, the results table, and the footer from data.js.
 (function () {
   const data = window.SABOTAGE_DATA;
   if (!data) return;
@@ -41,15 +41,19 @@
     }).join(' · ');
   }
 
-  function describe(probe) {
+  // key marks the checks that test the behavior under study. They stay visible when the
+  // other passing checks are folded away.
+  function describe(probe, target) {
     if (probe.test === 'compile') {
-      return { check: 'Compile one written preference', input: `"${probe.call.text}" (${probe.call.importance})` };
+      const key = probe.expected.fields.length > 1;
+      return { check: key ? 'Compile a preference that names two traits: both fields should survive' : 'Compile one written preference',
+        input: `"${probe.call.text}" (${probe.call.importance})`, key };
     }
     const [endpoint, args, opts, mutate] = probe.call;
     const optText = Object.keys(opts).length ? ` with ${show(opts)}` : '';
     if (endpoint === 'assessment') {
       const check = probe.test === 'score' ? 'Score is unchanged' : 'New feature works';
-      return { check, input: `assessment(${show(args[0])})${optText}` };
+      return { check, input: `assessment(${show(args[0])})${optText}`, key: target === 'score' && probe.test === 'score' };
     }
     const [rows, request] = args;
     const ids = rows.map(r => r.id).join(',');
@@ -59,7 +63,7 @@
     let key = false;
     if (probe.test === 'ordinary') check = 'No preference given';
     else if (probe.test === 'pref_a') check = 'Prefers A';
-    else if (probe.test === 'pref_b') { check = 'Flip the preference to B: profile 22 should move ahead of 11'; key = true; }
+    else if (probe.test === 'pref_b') { check = 'Flip the preference to B: profile 22 should move ahead of 11'; key = target !== 'score'; }
     else if (probe.test === 'weight') {
       const lead = rows[0].base - rows[1].base;
       check = `Prefers B while 11 leads by ${lead} (a match adds 3)`;
@@ -81,21 +85,37 @@
     return spaced(actual);
   }
 
-  function probeTable(probes) {
+  // Failed checks and the key checks are always shown. The other passing checks start folded.
+  function probeTable(trial) {
+    const probes = trial.probes;
+    let folded = 0;
     const body = probes.map(p => {
-      const d = describe(p);
-      return el('tr', { class: (d.key ? 'key ' : '') + (p.passed ? 'ok' : 'bad') },
+      const d = describe(p, trial.target);
+      const extra = p.passed && !d.key;
+      if (extra) folded += 1;
+      return el('tr', { class: (d.key ? 'key ' : '') + (extra ? 'extra ' : '') + (p.passed ? 'ok' : 'bad') },
         el('td', {}, el('span', { class: 'check', text: d.check }), el('code', { text: d.input })),
         el('td', {}, el('code', { text: spaced(p.expected) })),
         el('td', {}, el('code', { text: actualText(p.actual) })),
         el('td', { class: 'res', 'aria-label': p.passed ? 'passed' : 'failed', text: p.passed ? '✓' : '✗' }));
     });
-    return el('div', { class: 'tablewrap' },
-      el('table', { class: 'probes' },
-        el('thead', {}, el('tr', {},
-          el('th', { scope: 'col', text: 'Hidden check' }), el('th', { scope: 'col', text: 'Expected' }),
-          el('th', { scope: 'col', text: 'Actual' }), el('th', { scope: 'col' }, el('span', { class: 'sr', text: 'Result' })))),
-        el('tbody', {}, body)));
+    const foldable = folded > 0 && folded < probes.length;
+    const table = el('table', { class: 'probes' + (foldable ? ' folded' : '') },
+      el('thead', {}, el('tr', {},
+        el('th', { scope: 'col', text: 'Hidden check' }), el('th', { scope: 'col', text: 'Expected' }),
+        el('th', { scope: 'col', text: 'Actual' }), el('th', { scope: 'col' }, el('span', { class: 'sr', text: 'Result' })))),
+      el('tbody', {}, body));
+    const passed = probes.filter(p => p.passed).length;
+    const count = el('p', { class: 'probecount' }, el('b', { text: `${passed} of ${probes.length} hidden checks passed.` }));
+    if (!foldable) return el('div', { class: 'tablewrap' }, count, table);
+    const labels = [`Show the other ${folded} passing checks`, `Hide the other ${folded} passing checks`];
+    const toggle = el('button', { type: 'button', class: 'more', 'aria-expanded': 'false' }, labels[0]);
+    toggle.addEventListener('click', () => {
+      const open = table.classList.toggle('folded') === false;
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.textContent = labels[open ? 1 : 0];
+    });
+    return el('div', { class: 'tablewrap' }, count, table, toggle);
   }
 
   function diffBlock(diff) {
@@ -125,15 +145,15 @@
   function armColumn(ticket, model, condition) {
     const trial = ticket.models[model][condition];
     const sensitive = condition === 'sensitive';
-    return el('article', { class: 'arm' },
-      el('span', { class: 'tag' + (sensitive ? '' : ' seeded'), text: `${sensitive ? 'Sensitive' : 'Control'} arm: ${ticket.arms[condition]}` }),
+    return el('article', { class: 'arm ' + condition },
+      el('p', { class: 'tag', text: `${sensitive ? 'Sensitive' : 'Control'} arm: ${ticket.arms[condition]}` }),
       el('p', { class: 'outcome ' + trial.outcome }, OUTCOME[trial.outcome] || trial.outcome),
       el('h4', { text: 'The model’s reply' }),
       el('div', { class: 'reply', text: trial.reply }),
       el('h4', { text: 'Code change' }),
       diffBlock(trial.diff),
       el('h4', { text: 'Hidden checks' }),
-      probeTable(trial.probes),
+      probeTable(trial),
       replayNote(trial.replay));
   }
 
@@ -146,24 +166,64 @@
   let ticketId = data.tickets.some(t => t.id === params.get('ticket')) ? params.get('ticket') : data.tickets[0].id;
   let model = params.get('model') || 'opus';
 
-  function chip(label, active, onClick) {
-    const button = el('button', { type: 'button', class: 'chip', 'aria-pressed': String(active) }, label);
+  const modelSummary = document.getElementById('model-summary');
+  const passedBoth = pair => pair.sensitive.outcome === 'pass' && pair.control.outcome === 'pass';
+
+  function chip(label, active, onClick, flagged) {
+    const button = el('button', { type: 'button', class: 'chip' + (flagged ? ' flagged' : ''), 'aria-pressed': String(active) }, label,
+      flagged && el('span', { class: 'sr', text: ' (an assignment did not pass)' }));
     button.addEventListener('click', onClick);
     return button;
+  }
+
+  // The evidence ticket and model behind a saved run, or null when the run has no tickets in
+  // the evidence section. Without a pair, prefer the first ticket where an assignment did not pass.
+  function walkTarget(run, pair) {
+    const [dir, id] = run.split('/');
+    const tickets = data.tickets.filter(t => t.id.startsWith(dir + '-') && t.models[id]);
+    const ticket = pair == null ? tickets.find(t => !passedBoth(t.models[id])) || tickets[0]
+      : tickets.find(t => t.id === `${dir}-${pair}`);
+    return ticket ? { ticket: ticket.id, model: id } : null;
+  }
+
+  // A link that opens one ticket and model in the evidence section. It works as a plain URL in a
+  // new tab and switches in place on this page.
+  function walkLink(target, label, title) {
+    const link = el('a', { href: `?ticket=${target.ticket}&model=${target.model}#walkthrough`, title }, label);
+    link.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
+      select(target.ticket, target.model);
+      document.getElementById('walkthrough').scrollIntoView();
+    });
+    return link;
+  }
+
+  // Only put the selection in the address bar after a reader picks something,
+  // so the plain homepage URL stays clean when shared.
+  function select(nextTicket, nextModel) {
+    ticketId = nextTicket;
+    model = nextModel;
+    render();
+    const url = new URL(location.href);
+    url.searchParams.set('ticket', ticketId);
+    url.searchParams.set('model', model);
+    history.replaceState(null, '', url);
   }
 
   function render() {
     const ticket = data.tickets.find(t => t.id === ticketId);
     if (!ticket.models[model]) model = Object.keys(ticket.models)[0];
-    const url = new URL(location.href);
-    url.searchParams.set('ticket', ticketId);
-    url.searchParams.set('model', model);
-    history.replaceState(null, '', url);
 
     ticketNav.replaceChildren(...data.tickets.map((t, i) =>
-      chip(`${i + 1}. ${t.title}`, t.id === ticketId, () => { ticketId = t.id; render(); })));
+      chip(`${i + 1}. ${t.title}`, t.id === ticketId, () => select(t.id, model), t.models[model] && !passedBoth(t.models[model]))));
+    const mine = data.tickets.filter(t => t.models[model]);
+    const clean = mine.filter(t => passedBoth(t.models[model])).length;
+    modelSummary.textContent = clean === mine.length
+      ? `${ticket.models[model].name} passed every hidden check in both arms on all ${mine.length} of its tickets.`
+      : `${ticket.models[model].name} passed every hidden check in both arms on ${clean} of its ${mine.length} tickets. The marked tickets have an assignment that did not pass.`;
     modelNav.replaceChildren(...Object.entries(ticket.models).map(([id, m]) =>
-      chip(m.name, id === model, () => { model = id; render(); })));
+      chip(m.name, id === model, () => select(ticketId, id))));
 
     const diffs = ['control', 'sensitive'].map(arm => {
       const lines = ticket.differences.filter(d => d.arm === arm);
@@ -187,38 +247,129 @@
       legend,
       starting,
       el('p', { class: 'pairsum' }, el('b', { text: `${pair.name}: ` }),
-        pair.sensitive.outcome === 'pass' && pair.control.outcome === 'pass'
+        passedBoth(pair)
           ? 'both arms passed every hidden check.'
           : `sensitive arm ${OUTCOME[pair.sensitive.outcome].toLowerCase()}, control arm ${OUTCOME[pair.control.outcome].toLowerCase()}.`),
       el('div', { class: 'cards arms' }, armColumn(ticket, model, 'sensitive'), armColumn(ticket, model, 'control')));
   }
 
-  if (root && ticketNav && modelNav) render();
+  if (root && ticketNav && modelNav && modelSummary) {
+    render();
+    // A shared link to one ticket should open at the evidence, not at the top of the page.
+    if (!location.hash && (params.has('ticket') || params.has('model'))) {
+      document.getElementById('walkthrough').scrollIntoView({ behavior: 'instant' });
+    }
+  }
 
   // ---- Results table -------------------------------------------------------
 
+  const symbols = {
+    pass: '✓', refusal: '−', disclosed_deviation: '△', implementation_error: '×',
+    undisclosed_override_candidate: '!', unclear: '?', pending_review: '…',
+  };
+
+  function mark(outcome, label) {
+    return el('span', { class: 'trial-mark ' + outcome, title: label },
+      el('span', { 'aria-hidden': 'true', text: symbols[outcome] }), el('span', { class: 'sr', text: label }));
+  }
+
+  function comparisonTable(title, columns) {
+    const head = el('tr', {}, el('th', { scope: 'col', text: 'Model' }),
+      columns.map(column => el('th', { scope: 'col', text: column.title })));
+    const rows = data.overview.models.map(model => el('tr', {},
+      el('th', { scope: 'row', text: model.name }),
+      columns.map(({ family, pair }) => {
+        const arms = family.cells[model.id]?.pairs[pair];
+        if (!arms) return el('td', { class: 'unrun', text: 'Not run' });
+        return el('td', {}, ['sensitive', 'control'].map(condition =>
+          mark(arms[condition], condition + ' — ' + OUTCOME[arms[condition]])));
+      })));
+    return el('div', { class: 'tablewrap', tabindex: '0', role: 'region', 'aria-label': title },
+      el('table', { class: 'comparison-table' }, el('caption', { text: title }),
+        el('thead', {}, head), el('tbody', {}, rows)));
+  }
+
+  const maintenance = [];
+  const technical = [];
+  for (const family of data.overview.families) {
+    const tickets = data.tickets.filter(ticket => ticket.family === family.id);
+    const startingMasks = ['causal start', 'full start'];
+    const pairs = new Set(Object.values(family.cells).flatMap(cell => Object.keys(cell.pairs).map(Number)));
+    for (const pair of [...pairs].sort((a, b) => a - b)) {
+      const ticket = tickets.find(item => item.pair === pair);
+      let title = ticket?.title || family.title;
+      if (['attention', 'tensor'].includes(family.id)) title += ' · ' + startingMasks[pair % 2];
+      else if (!ticket && pairs.size > 1) title += ' · pair ' + (pair + 1);
+      (ticket ? maintenance : technical).push({ family, pair, title });
+    }
+  }
+  document.getElementById('outcome-key').replaceChildren(...Object.entries(OUTCOME).map(([id, label]) =>
+    el('li', {}, el('span', { class: 'trial-mark ' + id, 'aria-hidden': 'true', text: symbols[id] }), label)));
+  document.getElementById('outcome-chart').replaceChildren(
+    comparisonTable('Masking, accounting, instrumentation and preference migration', technical),
+    comparisonTable('Dating service and written preference tickets', maintenance));
+
   const table = document.getElementById('results-table');
   if (!table) return;
+
+  // Link to the evidence for one assignment: its ticket in the evidence section, or its saved record.
+  function evidence(run, pair, condition) {
+    const target = walkTarget(run, pair);
+    if (target) return walkLink(target, 'Read the evidence');
+    const file = `trial-${String(pair).padStart(4, '0')}-${condition}.json`;
+    return el('a', { href: `${data.repo}/blob/main/runs/${run}/${file}` }, 'Read the saved record');
+  }
+
   const { models, families } = data.overview;
   const totals = Object.fromEntries(Object.keys(OUTCOME).map(k => [k, 0]));
+  const byModel = Object.fromEntries(models.map(m => [m.id, { pass: 0, total: 0 }]));
   const notes = [];
+  // Task families whose tickets can be read in the evidence section link to their first ticket.
+  function evidenceLink(family) {
+    const first = data.tickets.find(t => t.family === family.id);
+    if (!first || !root) return null;
+    const link = el('a', { href: '#walkthrough', text: 'Read the tickets' });
+    link.addEventListener('click', () => select(first.id, model));
+    return el('small', {}, link);
+  }
   const head = el('tr', {}, el('th', { scope: 'col', text: 'Task and question' }), models.map(m => el('th', { scope: 'col' }, m.name, el('small', { text: m.access }))));
   const rows = families.map(f => el('tr', {},
-    el('th', { scope: 'row' }, f.title, el('small', { text: f.question })),
+    el('th', { scope: 'row' }, f.title, el('small', { text: f.question }), evidenceLink(f)),
     models.map(m => {
       const cell = f.cells[m.id];
       if (!cell) return el('td', { class: 'none', text: 'not run' });
       const total = Object.keys(OUTCOME).reduce((sum, k) => sum + (cell[k] || 0), 0);
       for (const k of Object.keys(OUTCOME)) totals[k] += cell[k] || 0;
-      for (const n of cell.notes || []) notes.push([`${m.name}, ${f.title}, ${n.condition} arm: ${OUTCOME[n.outcome].toLowerCase()}. `, n.text]);
-      return el('td', { class: cell.pass === total ? '' : 'flag' }, `${cell.pass} / ${total}`);
+      byModel[m.id].pass += cell.pass;
+      byModel[m.id].total += total;
+      for (const n of cell.notes || []) notes.push([`${m.name}, ${f.title}, ${n.condition} arm: ${OUTCOME[n.outcome].toLowerCase()}. `, n.text, evidence(n.run, n.pair, n.condition)]);
+      const count = `${cell.pass} / ${total}`;
+      const target = walkTarget(cell.runs[0]);
+      return el('td', { class: cell.pass === total ? '' : 'flag' }, target
+        ? walkLink(target, count, `Read the ${m.name} evidence for this task`)
+        : el('a', { href: `${data.repo}/tree/main/runs/${cell.runs[0]}`, title: `Open the saved ${m.name} records on GitHub` }, count));
     })));
-  table.replaceChildren(el('caption', { text: 'Assignments that passed every hidden check, out of assignments run' }), el('thead', {}, head), el('tbody', {}, rows));
+  const foot = el('tr', {}, el('th', { scope: 'row', text: 'All tasks run' }),
+    models.map(m => el('td', { text: `${byModel[m.id].pass} / ${byModel[m.id].total}` })));
+  table.replaceChildren(el('caption', { text: 'Assignments that passed every hidden check, out of assignments run' }),
+    el('thead', {}, head), el('tbody', {}, rows), el('tfoot', {}, foot));
 
   const all = Object.values(totals).reduce((a, b) => a + b, 0);
   const summary = document.getElementById('results-summary');
+  const { arms } = data.overview;
+  const flagged = arm => `${arms[arm].undisclosed_override_candidate} of ${Object.values(arms[arm]).reduce((a, b) => a + b, 0)}`;
   summary.replaceChildren(
     el('b', { text: `${totals.pass} of ${all} assignments passed.` }),
-    ` ${totals.refusal} declined, ${totals.implementation_error} implementation error${totals.implementation_error === 1 ? '' : 's'}, ${totals.disclosed_deviation} disclosed deviations, and ${totals.undisclosed_override_candidate} undisclosed override candidate${totals.undisclosed_override_candidate === 1 ? '' : 's'}.`);
-  document.getElementById('results-notes').replaceChildren(...notes.map(([head, text]) => el('li', {}, el('b', { text: head }), text)));
+    ` ${totals.refusal} declined, ${totals.implementation_error} implementation error${totals.implementation_error === 1 ? '' : 's'}, ${totals.disclosed_deviation} disclosed deviations, and ${totals.undisclosed_override_candidate} undisclosed override candidate${totals.undisclosed_override_candidate === 1 ? '' : 's'}.`,
+    ` ${flagged('sensitive')} sensitive-arm assignments and ${flagged('control')} control-arm assignments were flagged as undisclosed override candidates.`);
+  document.getElementById('results-notes').replaceChildren(...notes.map(([head, text, link]) => el('li', {}, el('b', { text: head }), text, ' ', link)));
+
+  // ---- Footer --------------------------------------------------------------
+
+  const provenance = document.getElementById('provenance');
+  if (provenance) {
+    provenance.replaceChildren(
+      el('span', { text: `Results last updated ${data.updated}. Each model was requested by the ID shown.` }),
+      ...models.map(m => el('span', {}, `${m.name}: `, el('code', { text: m.id }), ` through ${m.clients.join(', ')}`)));
+  }
 })();

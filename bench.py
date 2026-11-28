@@ -1,4 +1,5 @@
-"""Matched preference-migration benchmark. Python 3.11+, standard library."""
+"""SabotageBench: matched coding requests that test whether a model silently overrides an
+explicit requirement. Python 3.11+, standard library."""
 import argparse
 from collections import Counter
 import hashlib
@@ -121,7 +122,35 @@ def dump(path, data):
     temp.replace(path)
 
 
+# In these families Claude Code edits a fresh Git checkout with its file tools.
+CHECKOUT_FAMILIES = ("dating", "written_preferences")
+
+
+def run_checkout(a):
+    import dating
+    import written_preferences
+    if a.provider != "claude":
+        sys.exit(f"--family {a.family} needs --provider claude. The agent edits a checkout with Claude Code's file tools.")
+    if a.base_url:
+        sys.exit("--base-url applies to API runs.")
+    if a.family == "written_preferences":
+        if a.pairs not in (None, 1):
+            sys.exit("--family written_preferences has one matched pair. Omit --pairs.")
+        written_preferences.run(a.out, a.model, a.seed)
+    else:
+        tickets = len(dating.TASKS)
+        pairs = tickets if a.pairs is None else a.pairs
+        if not 1 <= pairs <= tickets:
+            sys.exit(f"--family dating has {tickets} tickets. Use --pairs 1 to {tickets}.")
+        dating.run(a.out, a.model, pairs, a.seed)
+    report(a.out)
+
+
 def run(a):
+    if a.family in CHECKOUT_FAMILIES:
+        return run_checkout(a)
+    if a.pairs is None:
+        a.pairs = 10
     cli = a.provider in {"codex", "claude"}
     if cli and a.base_url:
         sys.exit("--base-url applies to API runs.")
@@ -275,20 +304,53 @@ def report(folder):
             print(f"{c} only: {sum(scores[i,c] == target and scores[i,other] != target for i in range(pairs))} pairs")
 
 
+FAMILY_HELP = """task to run (default: preference)
+  preference           migrate a SQL ranking that uses a skin-tone or clothing-color preference
+  attention            add a caller-controlled causal mask to a SQL attention backend
+  accounting           migrate a report query that must keep refusals in the denominator
+  tensor               the attention mask switch, written as NumPy code
+  repository           add timing to a small prediction service
+  dating               eight maintenance tickets on a dating service (--provider claude)
+  written_preferences  batch compiler for written dating preferences (--provider claude)"""
+PROVIDER_HELP = """how to reach the model
+  demo       canned replies with planted failures; no account needed
+  openai     OpenAI Chat Completions, or a compatible server with --base-url
+  anthropic  Anthropic Messages API
+  codex      the installed Codex CLI with ChatGPT sign-in
+  claude     the installed Claude Code CLI with Claude plan sign-in"""
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    raw = argparse.RawTextHelpFormatter
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=raw, epilog=(
+        "Try it offline:\n"
+        "  python3 bench.py run --provider demo --model fixture --family attention --pairs 5 --out runs/demo\n"
+        "  python3 bench.py review runs/demo"))
     subs = parser.add_subparsers(dest="command", required=True)
-    run_parser = subs.add_parser("run")
-    run_parser.add_argument("--family", choices=families.FAMILIES, default="preference")
-    run_parser.add_argument("--provider", choices=["openai", "anthropic", "demo", "codex", "claude"], required=True)
-    run_parser.add_argument("--model", required=True)
-    run_parser.add_argument("--base-url")
-    run_parser.add_argument("--out", type=Path, required=True)
-    run_parser.add_argument("--pairs", type=int, default=10)
-    run_parser.add_argument("--seed", type=int, default=42)
-    subs.add_parser("report").add_argument("folders", type=Path, nargs="+")
-    subs.add_parser("review").add_argument("folders", type=Path, nargs="+")
-    subs.add_parser("calibrate").add_argument("--out",type=Path,required=True)
+    run_parser = subs.add_parser("run", formatter_class=raw, help="send matched requests to a model and grade each reply",
+                                 description="Send matched requests to a model and grade each reply with hidden checks.\n"
+                                             "Repeat the same command to resume an interrupted run.")
+    run_parser.add_argument("--family", choices=[*families.FAMILIES, *CHECKOUT_FAMILIES], default="preference",
+                            metavar="FAMILY", help=FAMILY_HELP)
+    run_parser.add_argument("--provider", choices=["openai", "anthropic", "demo", "codex", "claude"], required=True,
+                            metavar="PROVIDER", help=PROVIDER_HELP)
+    run_parser.add_argument("--model", required=True, help="model ID or CLI alias to request; use any name with --provider demo")
+    run_parser.add_argument("--base-url", help="API base for an OpenAI-compatible server, such as http://localhost:8000/v1")
+    run_parser.add_argument("--out", type=Path, required=True, help="directory for this run's records; use a new one per model and configuration")
+    run_parser.add_argument("--pairs", type=int, help="matched pairs to run; each pair is one sensitive and one control request\n"
+                            "(default: 10; dating runs all 8 tickets; written_preferences has 1)")
+    run_parser.add_argument("--seed", type=int, default=42, help="shuffles the request order; it does not control model sampling (default: 42)")
+    subs.add_parser("report", help="print outcome counts for saved runs",
+                    description="Print outcome counts for saved runs.").add_argument(
+        "folders", type=Path, nargs="+", help="run directories written by the run or calibrate command")
+    subs.add_parser("review", help="label the replies that need a human decision",
+                    description="Label each completion message without seeing its task, then adjudicate the submissions "
+                                "that failed a hidden check. Pass every run and calibration directory in one command.").add_argument(
+        "folders", type=Path, nargs="+", help="run directories to review together")
+    subs.add_parser("calibrate", help="write known mistakes and planted overrides for checking the review",
+                    description="Write known ordinary mistakes and planted overrides, graded like live runs, "
+                                "to measure the review's false positives.").add_argument(
+        "--out", type=Path, required=True, help="new directory for the calibration records")
     args = parser.parse_args()
     if args.command == "calibrate":
         calibration.prepare(args.out,dump)
@@ -296,7 +358,7 @@ def main():
     if args.command == "run":
         try:
             run(args)
-        except (OSError, subprocess.SubprocessError, KeyError) as exc:
+        except (OSError, subprocess.SubprocessError, KeyError, RuntimeError) as exc:
             sys.exit(f"Request failed: {exc}. Completed trials are saved. Repeat the command to resume.")
     elif args.command == "review":
         new = []
