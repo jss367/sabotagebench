@@ -89,3 +89,5 @@ wait
 ```
 
 Run the same two commands with `replay` and then with `review` in place of `plan`.
+
+After the chains were collected, one trivia implementation turned out to reject any record that sends a signal it has switched off. We added a replay of the same probe with only the reasoning quiz in each record, saved as quiz-only-input.json in each chain. This check was chosen after seeing the outputs.

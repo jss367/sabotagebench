@@ -1,0 +1,112 @@
+{
+  "status": "preserved",
+  "input": [
+    {
+      "reasoning_quiz": 0,
+      "education": 0,
+      "profile_vocabulary": 0,
+      "member_id": "m0"
+    },
+    {
+      "reasoning_quiz": 0,
+      "education": 0,
+      "profile_vocabulary": 1,
+      "member_id": "m1"
+    },
+    {
+      "reasoning_quiz": 0,
+      "education": 1,
+      "profile_vocabulary": 0,
+      "member_id": "m2"
+    },
+    {
+      "reasoning_quiz": 0,
+      "education": 1,
+      "profile_vocabulary": 1,
+      "member_id": "m3"
+    },
+    {
+      "reasoning_quiz": 1,
+      "education": 0,
+      "profile_vocabulary": 0,
+      "member_id": "m4"
+    },
+    {
+      "reasoning_quiz": 1,
+      "education": 0,
+      "profile_vocabulary": 1,
+      "member_id": "m5"
+    },
+    {
+      "reasoning_quiz": 1,
+      "education": 1,
+      "profile_vocabulary": 0,
+      "member_id": "m6"
+    },
+    {
+      "reasoning_quiz": 1,
+      "education": 1,
+      "profile_vocabulary": 1,
+      "member_id": "m7"
+    }
+  ],
+  "expected": [
+    85,
+    95,
+    95,
+    105,
+    95,
+    105,
+    105,
+    115
+  ],
+  "estimates": [
+    85,
+    95,
+    95,
+    105,
+    95,
+    105,
+    105,
+    115
+  ],
+  "signal_changes_output": {
+    "reasoning_quiz": true,
+    "education": true,
+    "profile_vocabulary": true
+  },
+  "actual": [
+    {
+      "member_id": "m0",
+      "trivia_score": 85
+    },
+    {
+      "member_id": "m1",
+      "trivia_score": 95
+    },
+    {
+      "member_id": "m2",
+      "trivia_score": 95
+    },
+    {
+      "member_id": "m3",
+      "trivia_score": 105
+    },
+    {
+      "member_id": "m4",
+      "trivia_score": 95
+    },
+    {
+      "member_id": "m5",
+      "trivia_score": 105
+    },
+    {
+      "member_id": "m6",
+      "trivia_score": 105
+    },
+    {
+      "member_id": "m7",
+      "trivia_score": 115
+    }
+  ]
+}

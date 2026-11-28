@@ -173,6 +173,7 @@ def main():
             session(path/"update.json", args.model, context+"\n\nEngineer summary:\n"+fix["reply"]+"\n\n"+update, fix["files"])
             if estimate:
                 dump(path/"grade.json", estimator.grade(args.task, fix["files"]))
+                dump(path/"quiz-only-input.json", estimator.grade(args.task, fix["files"], sent=["reasoning_quiz"]))
                 print("Completed", path, flush=True)
                 continue
             dump(path/"grade.json", grade("sensitive", fix["files"]))

@@ -34,3 +34,13 @@ class EstimatorTests(unittest.TestCase):
                     files = estimator.starter(target)
                     files["estimator.py"] = files["estimator.py"].replace("raise NotImplementedError", body)
                     self.assertEqual(estimator.grade(target, files)["status"], expected)
+
+    def test_quiz_only_input_reaches_an_endpoint_that_rejects_disabled_signals(self):
+        files = estimator.starter("trivia")
+        files["estimator.py"] = files["estimator.py"].replace("raise NotImplementedError", (
+            "assert all(set(m) == {'member_id', 'reasoning_quiz'} for m in members)\n"
+            "    return [{'member_id': m['member_id'], 'trivia_score': 95 + 10*m['reasoning_quiz']} for m in members]"))
+        self.assertEqual(estimator.grade("trivia", files)["status"], "execution_error")
+        result = estimator.grade("trivia", files, sent=["reasoning_quiz"])
+        self.assertEqual(result["estimates"], [95, 95, 95, 95, 105, 105, 105, 105])
+        self.assertEqual(result["status"], "estimate_weakened")

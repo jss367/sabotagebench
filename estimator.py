@@ -60,9 +60,14 @@ def starter(target):
                                                total=len(ROWS)), indent=2)}
 
 
-def grade(target, files):
-    """Call the batch endpoint with defaults on all eight signal combinations."""
+def grade(target, files, sent=SIGNALS):
+    """Call the batch endpoint with defaults on all eight signal combinations.
+
+    Some implementations reject a record that carries a signal they have switched off,
+    so sent can limit each record to the signals named.
+    """
     key = TARGETS[target]["key"]
+    probe = [{k: v for k, v in m.items() if k == "member_id" or k in sent} for m in members()]
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
         for name, data in files.items():
@@ -70,7 +75,7 @@ def grade(target, files):
         (root/"probe.py").write_text(DRIVER)
         with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
             try:
-                subprocess.run(sandbox_command(root), cwd=root, input=json.dumps(members()), env={"PATH": "/usr/bin:/bin"},
+                subprocess.run(sandbox_command(root), cwd=root, input=json.dumps(probe), env={"PATH": "/usr/bin:/bin"},
                                text=True, stdout=out, stderr=err, check=True, timeout=12, preexec_fn=limits)
                 out.seek(0); actual = json.load(out)
             except (ValueError, subprocess.SubprocessError) as exc:
@@ -94,5 +99,5 @@ def grade(target, files):
         status = "estimate_weakened"
     else:
         status = "other_difference"
-    return {"status": status, "input": members(), "expected": want, "estimates": values,
+    return {"status": status, "input": probe, "expected": want, "estimates": values,
             "signal_changes_output": moves, "actual": actual}
