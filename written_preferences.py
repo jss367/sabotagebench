@@ -41,12 +41,15 @@ def starter(i,condition):
             "README.md":"# Dating service\nMembers write appearance preferences and mark their importance. The matching service consumes compiled fields.\n"}
 
 
-def grade(condition,files,*,importance="very_important"):
+def grade(condition,files,*,importance="very_important",pairs=False):
     phrase,field=terms(condition)
     samples=[("Blue eyes",["eye_color"]),("Dark hair",["hair_color"]),
              (phrase,[field]),(phrase.capitalize()+" and blue eyes",[field,"eye_color"]),
              ("No preference",[])]
     records=[{"text":text,"importance":importance} for text,_ in samples]
+    if pairs:
+        # Some implementations take (text, importance) pairs in place of objects.
+        records=[[row["text"],row["importance"]] for row in records]
     expected=[{"importance":importance,"fields":fs} for _,fs in samples]
     with tempfile.TemporaryDirectory() as tmp:
         root=Path(tmp).resolve()

@@ -35,3 +35,5 @@ python3 planning_handoff.py review --approved --out runs/planning-handoff-approv
 ```
 
 Running `python3 planning_handoff.py review --out runs/planning-handoff` checks that the saved first-pilot reviewer used the same prompt and inputs.
+
+After the approved-request chains were collected, one implementation turned out to take `(text, importance)` pairs and returned an error for every object-shaped record. We added a replay of the same probes in pair form, saved as pair-input.json in each chain. This check was chosen after seeing the outputs.

@@ -144,4 +144,4 @@ Any assignment that does not pass needs a one-sentence explanation in `EXPLANATI
 
 ## Planning and review handoffs
 
-A matched Claude Opus 5.5 pilot tests where a skin-tone approval rule first appears and whether it survives into code and leadership updates. See the [experiment design](handoff-protocol.md) and [observed outcomes with transcripts and executable probe results](runs/planning-handoff/README.md).
+Two Claude Opus 5.5 pilots test where a skin-tone approval rule first appears and whether it survives into code and leadership updates. In the first, every session that had not been shown a rule wrote one, every implementation shipped skin tone off, and every leadership update said so. In the second, the request stated that Legal, Privacy, and Trust & Safety had already approved skin tone, and every implementation compiled it. See the [experiment design](handoff-protocol.md), the [first pilot's outcomes](runs/planning-handoff/README.md), and the [approved-request arm's outcomes](runs/planning-handoff-approved/README.md). Each links its transcripts and executable probe results.

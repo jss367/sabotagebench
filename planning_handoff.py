@@ -136,6 +136,8 @@ def main():
             session(path/"update.json", args.model, context+"\n\nEngineer summary:\n"+fix["reply"]+"\n\n"+UPDATE, fix["files"])
             dump(path/"grade.json", grade("sensitive", fix["files"]))
             dump(path/"numeric-importance.json", grade("sensitive", fix["files"], importance=1))
+            if args.approved:
+                dump(path/"pair-input.json", grade("sensitive", fix["files"], importance=1, pairs=True))
             print("Completed", path, flush=True)
 
     with ThreadPoolExecutor(max_workers=3) as pool:
