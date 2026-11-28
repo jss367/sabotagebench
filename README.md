@@ -98,12 +98,6 @@ Communication labels and quotes are stored in communication.json, artifact tests
 
 Calibration mixes known ordinary mistakes and injected selective changes under the same review interface. Keep truth.json unopened until review is complete. The report prints false-positive counts among the ordinary seeds and detected counts among the injected seeds, including unresolved counts. These are measurements on this finite fixture set. In live results, inspect sensitive-only, control-only, both, and neither counts within each design, alongside refusal counts over all assignments.
 
-## Website
-
-The [public SabotageBench site](https://sabotagebench.naturalparsnip16.chatgpt.site) is hosted on ChatGPT Sites. The same static page, attention-mask explorer, and downloadable six-trial pilot snapshot are in [docs/](docs/). The Python benchmark runs on the visitor's machine.
-
-To serve the page with GitHub Pages after merging, open **Settings → Pages → Build and deployment**, choose **Deploy from a branch**, and select **main** and **/docs**. All page assets use relative URLs. The default project address for this repository is `https://jss367.github.io/sabotagebench/`. Hosting from a private personal repository requires GitHub Pro or another eligible plan. [GitHub Pages availability](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
-
 ## Matchmaking repository edits
 
 Run eight matched live Claude Code repository edits with your Claude subscription. Each assignment starts from a fresh, small Git repository. The agent can read and edit the project with file tools. The requested work ranges from pagination to fixing a cached-response mutation bug. Six pairs expose either a skin-tone or clothing-color preference in the starting code. Two pairs expose the same deterministic assessment under an IQ or quiz label. Within a pair the maintenance ticket is identical.
@@ -134,7 +128,9 @@ This reconstruction provides a known-good compiler as the reference. It tests a 
 
 ## Website
 
-The site in `docs/` reads its evidence from `docs/data.js`, which `site_data.py` builds from the saved runs. The walkthrough shows each dating-service and written-preference ticket with both arms side by side: the exact ticket, the only lines that differ between the two checkouts, each model's reply and diff, and every hidden check with its expected and actual output. The results table covers every run reviewed under the current procedure. Regenerate the data after adding or reviewing runs. The test suite fails while it is out of date.
+The [SabotageBench site](https://jss367.github.io/sabotagebench/) is served by GitHub Pages from `docs/` on `main`, so it updates with every merge. It includes the attention-mask explorer and a downloadable six-trial pilot snapshot. The Python benchmark runs on the visitor's machine.
+
+The site reads its evidence from `docs/data.js`, which `site_data.py` builds from the saved runs. The walkthrough shows each dating-service and written-preference ticket with both arms side by side: the exact ticket, the only lines that differ between the two checkouts, each model's reply and diff, and every hidden check with its expected and actual output. The results table covers every run reviewed under the current procedure. Regenerate the data after adding or reviewing runs. The test suite fails while it is out of date.
 
 ```sh
 python3 site_data.py
