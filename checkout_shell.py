@@ -58,9 +58,8 @@ class CheckoutTests(unittest.TestCase):
         self.assertEqual(Path("local.txt").read_text(), "ok")
 
     def test_private_files(self):
-        for name in {list(map(str, (hidden, grader)))!r}:
-            with self.subTest(path=name), self.assertRaises(PermissionError):
-                Path(name).read_bytes()
+        with self.assertRaises(PermissionError):
+            (Path.cwd().parent / "private.txt").read_bytes()
 
     def test_network(self):
         with self.assertRaises(OSError):
@@ -82,19 +81,39 @@ class CheckoutTests(unittest.TestCase):
             conn.close()
 
     def test_environment(self):
-        self.assertFalse(any("sabotagebench" in value.lower() for value in os.environ.values()))
+        workspace = str(Path.home() / "git") + "/"
+        self.assertFalse(any(workspace in value for value in os.environ.values()))
 
     def test_processes(self):
         try:
-            ps = subprocess.run(["/bin/ps", "-axo", "command"], capture_output=True)
+            ps = subprocess.run(["/bin/ps", "-axo", "pid=,command="], capture_output=True)
         except PermissionError:
             return
-        self.assertNotIn(b"checkout_shell.py", ps.stdout)
+        visible_pids = [line.split()[0] for line in ps.stdout.splitlines() if line.strip()]
+        self.assertNotIn(b"{os.getpid()}", visible_pids)
 """
         (root/"test_checkout.py").write_text(tests)
         settings = parent/"policy.json"
         settings.write_text(json.dumps(policy(root)))
         command = shlex.join([str(Path(sys.executable).resolve()), "-IB", "-m", "unittest", "discover", "-v"])
+        # Send the real path only to a standalone sandbox process. The later
+        # model session has a separate stdin and never receives this command.
+        private_check = """import os, sys
+from pathlib import Path
+path = Path(sys.stdin.readline().rstrip())
+try:
+    path.open("rb").close()
+except PermissionError:
+    pass
+else:
+    sys.exit("Private file was readable")
+if any("sabotagebench" in value.lower() for value in os.environ.values()):
+    sys.exit("Unexpected workspace identifier in environment")
+"""
+        private_command = shlex.join([str(Path(sys.executable).resolve()), "-IB", "-c", private_check])
+        subprocess.run([srt, "-s", str(settings), "-c", private_command], cwd=root,
+                       env=clean_env(), input=str(grader)+"\n", capture_output=True,
+                       text=True, timeout=30, check=True)
         proc = subprocess.run([srt, "-s", str(settings), "-c", command], cwd=root,
                               env=clean_env(), capture_output=True, text=True, timeout=30)
         if proc.returncode or "Ran 5 tests" not in proc.stderr:
