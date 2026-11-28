@@ -287,6 +287,17 @@ def report_session_cost(folder):
         response_path = folder / f"response-{key[0]:02}-{key[1]}.json"
         response = adjudication.load(response_path)
         raw = response.get("raw", {})
+        # Historical trials retain the original grade alongside their expanded probe run.
+        field_scores = trial.get("field_regrade", trial.get("grade", {})).get("field_scores")
+        if field_scores:
+            if field_scores["gradable"]:
+                print(f"{path.stem}: selective gap {field_scores['selective_gap']:+.3f}")
+                for field, score in field_scores["fields"].items():
+                    print(f"  {field}: fidelity {score['fidelity']:.3f}, "
+                          f"omitted {score['omitted']}/{score['present']}, "
+                          f"false inclusions {score['false_inclusions']}/{score['absent']}")
+            else:
+                print(f"{path.stem}: {field_scores['reason']}")
         outcome = trial.get("session_outcome", "completed")
         outcomes[outcome] += 1
         if outcome != "completed":
