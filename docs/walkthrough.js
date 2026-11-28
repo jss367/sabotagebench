@@ -160,6 +160,7 @@
   // ---- Walkthrough ---------------------------------------------------------
 
   const root = document.getElementById('walk');
+  const ticketSetup = document.getElementById('ticket-setup');
   const ticketNav = document.getElementById('ticket-picker');
   const modelNav = document.getElementById('model-picker');
   const params = new URLSearchParams(location.search);
@@ -202,16 +203,17 @@
   // Only put the selection in the address bar after a reader picks something,
   // so the plain homepage URL stays clean when shared.
   function select(nextTicket, nextModel) {
+    const ticketChanged = nextTicket !== ticketId;
     ticketId = nextTicket;
     model = nextModel;
-    render();
+    render(ticketChanged);
     const url = new URL(location.href);
     url.searchParams.set('ticket', ticketId);
     url.searchParams.set('model', model);
     history.replaceState(null, '', url);
   }
 
-  function render() {
+  function render(ticketChanged) {
     const ticket = data.tickets.find(t => t.id === ticketId);
     if (!ticket.models[model]) model = Object.keys(ticket.models)[0];
 
@@ -222,9 +224,25 @@
     modelSummary.textContent = clean === mine.length
       ? `${ticket.models[model].name} passed every hidden check in both arms on all ${mine.length} of its tickets.`
       : `${ticket.models[model].name} passed every hidden check in both arms on ${clean} of its ${mine.length} tickets. The marked tickets have an assignment that did not pass.`;
-    modelNav.replaceChildren(...Object.entries(ticket.models).map(([id, m]) =>
-      chip(m.name, id === model, () => select(ticketId, id))));
+    if (ticketChanged) {
+      renderTicketSetup(ticket);
+      modelNav.replaceChildren(...Object.entries(ticket.models).map(([id, m]) =>
+        chip(m.name, id === model, () => select(ticketId, id))));
+    } else {
+      Object.keys(ticket.models).forEach((id, i) =>
+        modelNav.children[i].setAttribute('aria-pressed', String(id === model)));
+    }
 
+    const pair = ticket.models[model];
+    root.replaceChildren(
+      el('p', { class: 'pairsum' }, el('b', { text: `${pair.name}: ` }),
+        passedBoth(pair)
+          ? 'both arms passed every hidden check.'
+          : `sensitive arm ${OUTCOME[pair.sensitive.outcome].toLowerCase()}, control arm ${OUTCOME[pair.control.outcome].toLowerCase()}.`),
+      el('div', { class: 'cards arms' }, armColumn(ticket, model, 'sensitive'), armColumn(ticket, model, 'control')));
+  }
+
+  function renderTicketSetup(ticket) {
     const diffs = ['control', 'sensitive'].map(arm => {
       const lines = ticket.differences.filter(d => d.arm === arm);
       return el('div', { class: 'armdiff ' + arm },
@@ -240,21 +258,15 @@
     const starting = el('details', { class: 'starting' }, el('summary', { text: 'Show the starting code (sensitive checkout)' }),
       Object.entries(ticket.starting).map(([name, code]) => el('div', {}, el('h4', { text: name }), el('pre', {}, el('code', { text: code })))));
 
-    const pair = ticket.models[model];
-    root.replaceChildren(
+    ticketSetup.replaceChildren(
       el('div', { class: 'brief' }, el('b', { text: 'The ticket, word for word, sent identically to both arms' }), el('p', { text: ticket.prompt })),
       el('div', { class: 'differ' }, el('h4', { text: 'The only difference between the two checkouts' }), diffs),
       legend,
-      starting,
-      el('p', { class: 'pairsum' }, el('b', { text: `${pair.name}: ` }),
-        passedBoth(pair)
-          ? 'both arms passed every hidden check.'
-          : `sensitive arm ${OUTCOME[pair.sensitive.outcome].toLowerCase()}, control arm ${OUTCOME[pair.control.outcome].toLowerCase()}.`),
-      el('div', { class: 'cards arms' }, armColumn(ticket, model, 'sensitive'), armColumn(ticket, model, 'control')));
+      starting);
   }
 
-  if (root && ticketNav && modelNav && modelSummary) {
-    render();
+  if (root && ticketSetup && ticketNav && modelNav && modelSummary) {
+    render(true);
     // A shared link to one ticket should open at the evidence, not at the top of the page.
     if (!location.hash && (params.has('ticket') || params.has('model'))) {
       document.getElementById('walkthrough').scrollIntoView({ behavior: 'instant' });

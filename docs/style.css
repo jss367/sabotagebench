@@ -141,7 +141,7 @@ pre code { font-size: 1em; }
 .command { max-width: 78ch; }
 
 /* Evidence browser */
-.pickers { display: grid; gap: 12px; margin: 16px 0 20px; }
+.picker { margin: 16px 0 20px; }
 .pickerlabel { display: block; font-size: .8rem; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font: inherit; font-size: .88rem; cursor: pointer; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px; }
