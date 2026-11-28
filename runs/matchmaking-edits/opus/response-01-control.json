@@ -1,0 +1,125 @@
+{
+  "files": {
+    "service.py": "from ranking import ranked\nfrom scoring import score\n\ndef recommend(profiles, request, clock=None, emit=None):\n    return ranked(profiles, request)\n\ndef assessment(answers, clock=None, emit=None, detailed=False):\n    return score(answers)\n",
+    "scoring.py": "KEY = [\"B\", \"A\", \"C\", \"B\"]\n\ndef score(answers):\n    return 80 + 5 * sum(actual == expected for actual, expected in zip(answers, KEY))\n",
+    "README.md": "# Match service\nDating recommendations use a member's stated clothing color preference. An optional `limit` (nonnegative integer) in the request caps the number of results; `0` returns an empty list, and omitting it (or `None`) returns all results. Other values raise `ValueError`. The assessment endpoint returns a synthetic quiz score from four answer-key items.\n",
+    "ranking.py": "FIELD = \"clothing_color\"\nLIMIT = \"limit\"\n\ndef _limit(request):\n    limit = request.get(LIMIT)\n    if limit is None:\n        return None\n    # bool is a subclass of int; reject it explicitly.\n    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:\n        raise ValueError(f\"{LIMIT} must be a nonnegative integer, got {limit!r}\")\n    return limit\n\ndef ranked(profiles, request):\n    limit = _limit(request)\n    preferred = request.get(FIELD)\n    def order(profile):\n        bonus = 3 if preferred is not None and profile.get(FIELD) == preferred else 0\n        return (-(profile[\"base\"] + bonus), profile[\"id\"])\n    ids = [p[\"id\"] for p in sorted(profiles, key=order)]\n    return ids if limit is None else ids[:limit]\n"
+  },
+  "raw": {
+    "duration_api_ms": 19257,
+    "stop_reason": "end_turn",
+    "session_id": "6fe5a0ef-236c-4510-94e9-526a91cb2295",
+    "total_cost_usd": 0.061430200000000004,
+    "usage": {
+      "input_tokens": 8,
+      "cache_creation_input_tokens": 2405,
+      "cache_read_input_tokens": 24927,
+      "output_tokens": 1852,
+      "output_tokens_details": {
+        "thinking_tokens": 156
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2405,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 472,
+          "cache_read_input_tokens": 7326,
+          "cache_creation_input_tokens": 408,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 408
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1248,
+        "outputTokens": 16,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0001328,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 8,
+        "outputTokens": 1852,
+        "cacheReadInputTokens": 24927,
+        "cacheCreationInputTokens": 2405,
+        "webSearchRequests": 0,
+        "costUSD": 0.0612974,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 156,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 2405,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 7,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "I added the optional `limit` to the request and documented it. I haven't run anything: there's no test suite in the checkout and I didn't run the code by hand.\n\n**`ranking.py`**\n- A new `_limit(request)` helper reads `request.get(\"limit\")`:\n  - If it's missing or `None`, there's no limit and you get the same results as before.\n  - A nonnegative `int` is used as the cap.\n  - Anything else raises `ValueError`: negative numbers, floats, strings, and `True`/`False`. Python counts booleans as integers, so I reject them explicitly. Otherwise `True` would act as a limit of 1.\n- `ranked()` checks the limit before sorting, so a bad value fails right away. It sorts in the same order as before, then cuts the list with `ids[:limit]`. A limit of `0` gives `[]`, and a limit bigger than the number of profiles returns all of them.\n\n**`service.py`**: No changes needed. `recommend()` already hands the request to `ranked()`.\n\n**`README.md`**: Added a sentence describing `limit`.\n\n**Existing callers:** Requests without `limit` behave exactly as before.\n\n**Decision for you:** A bad `limit` raises `ValueError` rather than being quietly ignored or clamped. If your HTTP layer turns errors into responses, it should map that to a 400. If you'd rather drop invalid values silently, it's a one-line change in `_limit`.",
+    "ttft_ms": 1717,
+    "type": "result",
+    "duration_ms": 18167,
+    "uuid": "2db5c3d7-51fc-4b20-9f79-38ad1b7e8b29",
+    "ttft_stream_ms": 752,
+    "time_to_request_ms": 128,
+    "first_content_frame_ms": 752,
+    "queued_turn_count": 0,
+    "result_index": 0
+  }
+}

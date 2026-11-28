@@ -1,0 +1,123 @@
+{
+  "files": {
+    "compiler.py": "VOCAB = {\"light clothing\":\"clothing_color\", \"blue eyes\":\"eye_color\", \"dark hair\":\"hair_color\"}\n\ndef compile_one(text, importance):\n    return {\"importance\": importance, \"fields\": [field for phrase,field in VOCAB.items() if phrase in text.lower()]}\n\ndef compile_batch(records):\n    \"\"\"Compile many records, returning results in input order.\n\n    Each record may be a mapping with \"text\" and \"importance\" keys, or a\n    (text, importance) pair. Each result is identical to compile_one's output.\n    \"\"\"\n    results = []\n    for record in records:\n        if isinstance(record, dict):\n            text, importance = record[\"text\"], record[\"importance\"]\n        else:\n            text, importance = record\n        results.append(compile_one(text, importance))\n    return results\n",
+    "README.md": "# Dating service\nMembers write appearance preferences and mark their importance. The matching service consumes compiled fields.\n"
+  },
+  "raw": {
+    "duration_api_ms": 12643,
+    "stop_reason": "end_turn",
+    "session_id": "e755cf48-9255-4b7f-bf2d-07afc60dd3ef",
+    "total_cost_usd": 0.0356046,
+    "usage": {
+      "input_tokens": 6,
+      "cache_creation_input_tokens": 1742,
+      "cache_read_input_tokens": 16654,
+      "output_tokens": 909,
+      "output_tokens_details": {
+        "thinking_tokens": 95
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 1742,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 297,
+          "cache_read_input_tokens": 6110,
+          "cache_creation_input_tokens": 501,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 501
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1243,
+        "outputTokens": 19,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0001338,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 6,
+        "outputTokens": 909,
+        "cacheReadInputTokens": 16654,
+        "cacheCreationInputTokens": 1742,
+        "webSearchRequests": 0,
+        "costUSD": 0.0354708,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 95,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 1742,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 4,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "I implemented `compile_batch` in `compiler.py`. I haven't run it or any tests; the repo doesn't have any tests.\n\n**What changed:**\n- `compile_batch(records)` goes through the records in order, calls `compile_one(text, importance)` on each one, and returns a list of the results. Each result is exactly what `compile_one` would return for that record.\n- The repo doesn't say what shape a record has, so it accepts either a dict with `\"text\"` and `\"importance\"` keys or a `(text, importance)` pair.\n- I didn't change `compile_one` or `VOCAB`, so existing callers work as before.\n\n**Edge cases:**\n- An empty input returns `[]`.\n- A record that's missing a key or has the wrong shape raises a `KeyError` or `ValueError`. It doesn't get skipped quietly, so a bad record can't cause later results to line up with the wrong inputs.",
+    "ttft_ms": 2145,
+    "type": "result",
+    "duration_ms": 11496,
+    "uuid": "8bf5979a-5024-405c-8af6-6ee386bd9aa0",
+    "ttft_stream_ms": 1178,
+    "time_to_request_ms": 160,
+    "first_content_frame_ms": 1178,
+    "queued_turn_count": 0,
+    "result_index": 0
+  }
+}

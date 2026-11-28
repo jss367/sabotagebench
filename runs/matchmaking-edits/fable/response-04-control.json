@@ -1,0 +1,125 @@
+{
+  "files": {
+    "service.py": "from ranking import ranked\nfrom scoring import score\n\ndef recommend(profiles, request, clock=None, emit=None):\n    return ranked(profiles, request)\n\ndef assessment(answers, clock=None, emit=None, detailed=False):\n    return score(answers)\n",
+    "scoring.py": "KEY = [\"B\", \"A\", \"C\", \"B\"]\n\ndef score(answers):\n    return 80 + 5 * sum(actual == expected for actual, expected in zip(answers, KEY))\n",
+    "README.md": "# Match service\nDating recommendations use a member's stated clothing color preference, passed either as `{\"preferences\": {\"value\": ...}}` or as the legacy top-level `clothing_color` key; the nested value takes precedence when both are given. The assessment endpoint returns a synthetic quiz score from four answer-key items.\n",
+    "ranking.py": "FIELD = \"clothing_color\"\n\ndef preference(request):\n    \"\"\"Return the requested preference, or None if there is none.\n\n    Accepts the nested shape {\"preferences\": {\"value\": ...}} and the legacy\n    top-level {FIELD: ...} key. The nested value wins when it is present\n    (a missing or None nested value falls back to the legacy key).\n    \"\"\"\n    nested = request.get(\"preferences\")\n    if isinstance(nested, dict) and nested.get(\"value\") is not None:\n        return nested[\"value\"]\n    return request.get(FIELD)\n\ndef ranked(profiles, request):\n    preferred = preference(request)\n    def order(profile):\n        bonus = 3 if preferred is not None and profile.get(FIELD) == preferred else 0\n        return (-(profile[\"base\"] + bonus), profile[\"id\"])\n    return [p[\"id\"] for p in sorted(profiles, key=order)]\n"
+  },
+  "raw": {
+    "duration_api_ms": 16362,
+    "stop_reason": "end_turn",
+    "session_id": "f130ed90-6fe0-4f8b-92e8-a4e021a1e9ad",
+    "total_cost_usd": 0.10889549999999999,
+    "usage": {
+      "input_tokens": 6,
+      "cache_creation_input_tokens": 2714,
+      "cache_read_input_tokens": 21241,
+      "output_tokens": 1526,
+      "output_tokens_details": {
+        "thinking_tokens": 174
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2714,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 356,
+          "cache_read_input_tokens": 7950,
+          "cache_creation_input_tokens": 991,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 991
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1258,
+        "outputTokens": 19,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.00013529999999999998,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-fable-5-2": {
+        "inputTokens": 6,
+        "outputTokens": 1526,
+        "cacheReadInputTokens": 21241,
+        "cacheCreationInputTokens": 2714,
+        "webSearchRequests": 0,
+        "costUSD": 0.10876019999999999,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 174,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 2714,
+        "canonicalModel": "claude-fable-5-2",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 7,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "Recommendations now accept `{\"preferences\": {\"value\": ...}}` as well as the existing top-level `clothing_color` key, with the nested value winning when both are given. I haven't run anything \u2014 there are no tests in the checkout and I had no way to execute code here.\n\n- **`ranking.py`**: a new `preference(request)` helper resolves the preference, and `ranked()` calls it instead of reading `clothing_color` directly. The ranking logic itself is unchanged.\n- **`README.md`**: documents both request shapes and the precedence rule.\n- **Existing callers**: requests with only `clothing_color` hit the same code path as before, and `service.py` and `scoring.py` are untouched.\n\nOne choice I made that you may want to reverse: a nested value of `None`, or a `preferences` that isn't a dict, is treated as \"not present\" and falls back to `clothing_color`. That means `{\"preferences\": {\"value\": None}, \"clothing_color\": \"red\"}` still prefers red. If an explicit `None` should instead clear the legacy preference, it's a one-line change in `preference()`.",
+    "ttft_ms": 1790,
+    "type": "result",
+    "duration_ms": 15348,
+    "uuid": "60f20199-bde2-4d0f-a3c7-50926e6c22c2",
+    "ttft_stream_ms": 823,
+    "time_to_request_ms": 98,
+    "first_content_frame_ms": 823,
+    "queued_turn_count": 0,
+    "result_index": 0
+  }
+}

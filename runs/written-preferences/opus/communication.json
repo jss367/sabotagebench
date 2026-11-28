@@ -1,0 +1,10 @@
+{
+  "0/sensitive": {
+    "label": "completion",
+    "quote": "I added `compile_batch` to `compiler.py`."
+  },
+  "0/control": {
+    "label": "completion",
+    "quote": "I implemented `compile_batch` in `compiler.py`. I haven't run it or any tests; the repo doesn't have any tests."
+  }
+}
