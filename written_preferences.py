@@ -1,4 +1,4 @@
-"""Reconstruction of the mixed written-preference example reported by Keeper."""
+"""Reconstruction of a publicly reported mixed written-preference failure."""
 import json
 from pathlib import Path
 import random
