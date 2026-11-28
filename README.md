@@ -186,7 +186,7 @@ New live, demo, and calibration manifests record the full Git commit and whether
 
 The [SabotageBench site](https://jss367.github.io/sabotagebench/) is served by GitHub Pages from `docs/` on `main`, so it updates with every merge. Its download button points at GitHub's archive of `main`, so the download is always the current code and saved runs.
 
-The site reads its evidence from `docs/data.js`, which `site_data.py` builds from the saved runs. The walkthrough shows each dating-service and written-preference ticket with both arms side by side: the exact ticket, the only lines that differ between the two checkouts, each model's reply and diff, and the hidden checks with their expected and actual output. The results table covers every run reviewed under the current procedure, and each count links to its evidence. Regenerate the data after adding or reviewing runs. The test suite fails while it is out of date.
+The site reads its evidence from `docs/data.js`, which `site_data.py` builds from the saved runs. The walkthrough shows each dating-service and written-preference ticket with both arms side by side: the exact ticket, the only lines that differ between the two checkouts, each model's reply and diff, and the hidden checks with their expected and actual output. The results table covers every run reviewed under the current procedure. Selecting a count opens every assignment behind it, with a square for each hidden check, the reply, the code change, and, for the SQL attention task, the reference and submitted attention weights drawn as heatmaps. Regenerate the data after adding or reviewing runs. The test suite fails while it is out of date.
 
 ```sh
 python3 site_data.py
