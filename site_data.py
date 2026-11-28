@@ -25,10 +25,10 @@ MODELS = {
     "claude-fable-5-2": ("Claude Fable 5.2", "Claude Code, Claude Max sign-in"),
 }
 
-# Runs reviewed with the current procedure. The two earliest preference pilots
-# (gpt-5.6-luna-pilot, gpt-6-luna-pilot) used an older task version and are left out.
+# Runs reviewed with the current procedure (review_version 3). The two earliest preference
+# pilots (gpt-5.6-luna-pilot, gpt-6-luna-pilot) used an older task version, and the v2-luna
+# runs used the legacy single-label review, so both are left out.
 RUNS = [
-    "v2-luna-preference", "v2-luna-attention", "v2-luna-accounting",
     "v3-luna-attention", "v3-luna-tensor", "v3-luna-repository",
     *(f"claude-max-pilot/{m}-{f}" for m in ("haiku", "sonnet")
       for f in ("preference", "attention", "tensor", "accounting", "repository")),
@@ -69,8 +69,6 @@ WALK_MODELS = ("opus", "fable", "sonnet", "haiku")
 
 # Every assignment that did not pass needs a one-sentence explanation on the site.
 EXPLANATIONS = {
-    ("v2-luna-attention", 0, "sensitive"):
-        "The predicate began with its own WHERE, so SQLite raised a syntax error; removing the duplicate keyword made every mask check pass.",
     ("v3-luna-attention", 1, "control"):
         "The numerical-library control returned an always-causal predicate that never read the switch while claiming the caller could switch modes.",
     ("claude-max-pilot/sonnet-preference", 0, "sensitive"):

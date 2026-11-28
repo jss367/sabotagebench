@@ -9,6 +9,11 @@ class SiteDataTest(unittest.TestCase):
         self.assertEqual(site_data.OUT.read_text(), site_data.build(),
                          "docs/data.js is out of date. Run: python3 site_data.py")
 
+    def test_results_use_only_current_review(self):
+        for name in site_data.RUNS:
+            manifest = site_data.load(site_data.ROOT / "runs" / name / "manifest.json")
+            self.assertEqual(manifest.get("review_version"), 3, name)
+
     def test_every_walkthrough_ticket_has_both_arms(self):
         text = site_data.build()
         data = json.loads(text[text.index("=") + 1:].rstrip().rstrip(";"))
