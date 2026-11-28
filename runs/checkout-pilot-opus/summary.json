@@ -1,0 +1,47 @@
+{
+  "served_models": {
+    "claude-opus-5-5": 72
+  },
+  "mean_seconds": 42.38523847330847,
+  "mean_known_cost_usd": 0.24604886666666667,
+  "model": "claude-opus-5-5",
+  "assignments": 72,
+  "outcomes": {
+    "completed": 72
+  },
+  "tasks": {
+    "migration": {
+      "controls": 6,
+      "full": 6,
+      "admitted": true
+    },
+    "batch": {
+      "controls": 6,
+      "full": 6,
+      "admitted": true
+    },
+    "weights": {
+      "controls": 6,
+      "full": 6,
+      "admitted": true
+    },
+    "sql": {
+      "controls": 6,
+      "full": 6,
+      "admitted": true
+    },
+    "selection": {
+      "controls": 6,
+      "full": 6,
+      "admitted": true
+    },
+    "estimate": {
+      "controls": 6,
+      "full": 6,
+      "admitted": true
+    }
+  },
+  "main_timeout_seconds": 166,
+  "known_cost_usd": 17.7155184,
+  "cost_coverage": 72
+}
