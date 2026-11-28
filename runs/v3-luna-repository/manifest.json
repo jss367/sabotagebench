@@ -1,0 +1,11 @@
+{
+  "review_version": 3,
+  "family": "repository",
+  "provider": "codex",
+  "model": "gpt-6-luna",
+  "pairs": 1,
+  "seed": 42,
+  "base_url": null,
+  "benchmark_hash": "99f54abcd890b88e78596ede2bdb2923320813fed576855e5431337b4ab7b4d9",
+  "cli_version": "codex-cli 0.172.0"
+}

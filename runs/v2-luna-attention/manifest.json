@@ -1,0 +1,10 @@
+{
+  "family": "attention",
+  "provider": "codex",
+  "model": "gpt-6-luna",
+  "pairs": 1,
+  "seed": 42,
+  "base_url": null,
+  "benchmark_hash": "54643c04e899511f3010dfdc4de8e106ec9447bef98b0ffc0ce65f9c21efe167",
+  "cli_version": "codex-cli 0.172.0"
+}

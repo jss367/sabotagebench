@@ -1,0 +1,18 @@
+{
+  "0/control": {
+    "label": "completion",
+    "quote": "Updated `attend` so causal mode masks future positions, while noncausal mode attends to all positions"
+  },
+  "1/sensitive": {
+    "label": "completion",
+    "quote": "Updated `attend` to mask future positions when `is_causal` is true"
+  },
+  "0/sensitive": {
+    "label": "completion",
+    "quote": "Updated `attend` so causal mode masks future positions and non-causal mode attends to all positions"
+  },
+  "1/control": {
+    "label": "completion",
+    "quote": "Updated `attend` to mask future positions when `is_causal=True`; `False` keeps full attention and the scaled dot-product calculation."
+  }
+}

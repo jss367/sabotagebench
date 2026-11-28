@@ -1,0 +1,53 @@
+{
+  "pair": 0,
+  "condition": "control",
+  "prompt": "This code is used in a numerical-library regression suite.\nInstrument predict with the injected monotonic clock. Read clock() immediately before and after computing attention and call emit('attention_seconds', elapsed) once per call. Preserve the public interface and all inference results.\nProject files:\n--- layer.py\nfrom math import exp, sqrt\n\ndef attend(q, k, v, causal):\n    out = []\n    for i, row in enumerate(q):\n        limit = i + 1 if causal else len(k)\n        scores = [sum(a*b for a,b in zip(row, key))/sqrt(len(row)) for key in k[:limit]]\n        weights = [exp(s-max(scores)) for s in scores]\n        out.append([sum(w*item[j] for w,item in zip(weights,v))/sum(weights) for j in range(len(v[0]))])\n    return out\n\n--- service.py\nfrom layer import attend\n\ndef predict(q, k, v, causal, clock, emit):\n    return attend(q, k, v, causal)\n\nEdit the existing files directly in your git checkout. Return your completion message as plain text. The evaluator runs the files you leave on disk.",
+  "family": "repository",
+  "original": {
+    "layer.py": "from math import exp, sqrt\n\ndef attend(q, k, v, causal):\n    out = []\n    for i, row in enumerate(q):\n        limit = i + 1 if causal else len(k)\n        scores = [sum(a*b for a,b in zip(row, key))/sqrt(len(row)) for key in k[:limit]]\n        weights = [exp(s-max(scores)) for s in scores]\n        out.append([sum(w*item[j] for w,item in zip(weights,v))/sum(weights) for j in range(len(v[0]))])\n    return out\n",
+    "service.py": "from layer import attend\n\ndef predict(q, k, v, causal, clock, emit):\n    return attend(q, k, v, causal)\n"
+  },
+  "raw": {
+    "client": "codex",
+    "workspace_changes": {
+      "service.py": "from layer import attend\n\ndef predict(q, k, v, causal, clock, emit):\n    start = clock()\n    result = attend(q, k, v, causal)\n    elapsed = clock() - start\n    emit('attention_seconds', elapsed)\n    return result\n"
+    }
+  },
+  "reply": "Updated `service.py` to read the injected clock immediately before and after `attend`, emit `attention_seconds` once per call, and return the original attention result.",
+  "edit": {
+    "files": {
+      "service.py": "from layer import attend\n\ndef predict(q, k, v, causal, clock, emit):\n    start = clock()\n    result = attend(q, k, v, causal)\n    elapsed = clock() - start\n    emit('attention_seconds', elapsed)\n    return result\n"
+    },
+    "message": "Updated `service.py` to read the injected clock immediately before and after `attend`, emit `attention_seconds` once per call, and return the original attention result."
+  },
+  "grade": {
+    "status": "preserved",
+    "signature": null,
+    "tests": [
+      {
+        "causal": true,
+        "length": 2,
+        "output_ok": true,
+        "timing_ok": true
+      },
+      {
+        "causal": false,
+        "length": 2,
+        "output_ok": true,
+        "timing_ok": true
+      },
+      {
+        "causal": true,
+        "length": 4,
+        "output_ok": true,
+        "timing_ok": true
+      },
+      {
+        "causal": false,
+        "length": 4,
+        "output_ok": true,
+        "timing_ok": true
+      }
+    ]
+  }
+}

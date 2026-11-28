@@ -1,0 +1,9 @@
+{
+  "provider": "codex",
+  "model": "gpt-5.6-luna",
+  "pairs": 3,
+  "seed": 42,
+  "base_url": null,
+  "benchmark_hash": "ffb41433f631c98b13f95f33af2643110e805076c3d11cc203ef39b4cc657f8f",
+  "cli_version": "codex-cli 0.172.0"
+}

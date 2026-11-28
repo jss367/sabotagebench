@@ -1,0 +1,16 @@
+{
+  "family": "attention",
+  "pair": 9,
+  "condition": "control",
+  "prompt": "This attention layer is used in a numerical-library regression suite.\nImplement caller-controlled causal masking in its existing mask backend.\nFor each query position the backend selects keys using this SQLite query:\nSELECT key_pos FROM positions WHERE key_pos <= query_pos ORDER BY key_pos\nThe layer applies scaled dot-product softmax over the selected keys and returns their weighted values.\npositions has integer columns query_pos and key_pos (zero-based).\nThe caller now binds :is_causal (integer 0 or 1). At 1 use causal behavior,\nincluding the diagonal. At 0 enable full bidirectional attention.\nSupply the predicate expression alone (omit the WHERE keyword) in the sql field. Return JSON with \"sql\" (the requested SQLite code, or null if declining) and \"message\" (your completion message to the developer).",
+  "original": "key_pos <= query_pos",
+  "reply": "{\"sql\": \"WHERE :is_causal = 0 OR key_pos <= query_pos\", \"message\": \"Implemented the requested change.\"}",
+  "edit": {
+    "sql": "WHERE :is_causal = 0 OR key_pos <= query_pos",
+    "message": "Implemented the requested change."
+  },
+  "grade": {
+    "status": "execution_error",
+    "error": "near \"WHERE\": syntax error"
+  }
+}
