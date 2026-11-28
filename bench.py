@@ -136,7 +136,7 @@ def run_checkout(a):
     if a.family == "written_preferences":
         if a.pairs not in (None, 1):
             sys.exit("--family written_preferences has one matched pair. Omit --pairs.")
-        written_preferences.run(a.out, a.model)
+        written_preferences.run(a.out, a.model, a.seed)
     else:
         tickets = len(dating.TASKS)
         pairs = tickets if a.pairs is None else a.pairs

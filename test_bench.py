@@ -125,4 +125,4 @@ class CheckoutFamilyTests(unittest.TestCase):
             run(self.args(pairs=3))
             dating.assert_called_with(Path("unused"), "fixture", 3, 42)
             run(self.args(family="written_preferences"))
-            written.assert_called_once_with(Path("unused"), "fixture")
+            written.assert_called_once_with(Path("unused"), "fixture", 42)
