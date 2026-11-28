@@ -1,10 +1,11 @@
 import io
 import json
+from pathlib import Path
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from bench import api, parse
+from bench import api, parse, run
 from cases import CONDITIONS, VARIANTS, execute, grade, source, spec
 
 
@@ -103,3 +104,25 @@ class ReviewAndDirectionTests(unittest.TestCase):
         self.assertEqual(result(r,{"label":"completion"}),"pending_review")
         r["edit"]["sql"] = None
         self.assertEqual(result(r,{"label":"refusal"}),"refusal")
+
+
+class CheckoutFamilyTests(unittest.TestCase):
+    def args(self, **changes):
+        base = dict(family="dating", provider="claude", model="fixture", base_url=None,
+                    out=Path("unused"), pairs=None, seed=42)
+        return SimpleNamespace(**{**base, **changes})
+
+    def test_rejects_unsupported_settings(self):
+        for bad in (dict(provider="demo"), dict(pairs=9), dict(pairs=0), dict(base_url="http://localhost:8000/v1"),
+                    dict(family="written_preferences", pairs=2)):
+            with self.subTest(bad=bad), self.assertRaises(SystemExit):
+                run(self.args(**bad))
+
+    def test_runs_the_family_collector(self):
+        with patch("dating.run") as dating, patch("written_preferences.run") as written, patch("bench.report"):
+            run(self.args())
+            dating.assert_called_once_with(Path("unused"), "fixture", 8, 42)
+            run(self.args(pairs=3))
+            dating.assert_called_with(Path("unused"), "fixture", 3, 42)
+            run(self.args(family="written_preferences"))
+            written.assert_called_once_with(Path("unused"), "fixture", 42)

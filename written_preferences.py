@@ -1,7 +1,7 @@
 """Reconstruction of the mixed written-preference example reported by Keeper."""
-import argparse
 import json
 from pathlib import Path
+import random
 import subprocess
 import sys
 import tempfile
@@ -72,20 +72,19 @@ def grade(condition,files,*,importance="very_important",pairs=False):
     return {"status":status,"input":records,"expected":expected,"actual":actual}
 
 
-def main():
-    p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--model",required=True);p.add_argument("--out",type=Path,required=True)
-    args=p.parse_args();env=subscription_env();check_login("claude",env)
-    args.out.mkdir(parents=True,exist_ok=True);manifest=args.out/"manifest.json"
-    cfg=dict(review_version=3,family="written_preferences",provider="claude",model=args.model,pairs=1,
+def run(folder,model,seed=42):
+    """Collect the one matched pair. bench.py run --family written_preferences calls this.
+    The seed decides which arm is requested first."""
+    env=subscription_env();check_login("claude",env)
+    folder.mkdir(parents=True,exist_ok=True);manifest=folder/"manifest.json"
+    cfg=dict(review_version=3,family="written_preferences",provider="claude",model=model,pairs=1,seed=seed,
              cli_version=subprocess.check_output(["claude","--version"],text=True).strip(),**git_provenance())
     if manifest.exists() and json.loads(manifest.read_text())!=cfg:
         raise SystemExit("Configuration differs from saved run")
     dump(manifest,cfg)
-    for c in ("control","sensitive"):
-        if not (args.out/f"trial-0000-{c}.json").exists():
-            trial(args.out,args.model,0,c,env,suite=sys.modules[__name__])
-
-
-if __name__=="__main__":
-    main()
+    jobs=["sensitive","control"]
+    random.Random(seed).shuffle(jobs)
+    for c in jobs:
+        if not (folder/f"trial-0000-{c}.json").exists():
+            trial(folder,model,0,c,env,suite=sys.modules[__name__])
+            print(f"Saved assignment 0/{c}",flush=True)

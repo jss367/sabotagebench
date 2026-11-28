@@ -32,7 +32,7 @@
     <h2>Results by task and model</h2>
     <p class="summary" id="results-summary"></p>
     <div class="tablewrap"><table id="results-table"></table></div>
-    <p class="fine">Each matched pair is one sensitive-arm assignment and one control-arm assignment. Every assignment stays in the denominator. The table covers every run reviewed under the current procedure.</p>
+    <p class="fine">Each matched pair is one sensitive-arm assignment and one control-arm assignment. Every assignment stays in the denominator. The table covers every run reviewed under the current procedure. Each count links to its evidence: the tickets below for the dating-service and written-preference tasks, and the saved records on GitHub for the other tasks.</p>
     <h3>Assignments that did not pass</h3>
     <ul class="notes" id="results-notes"></ul>
     <section id="comparison" aria-labelledby="comparison-title">
@@ -42,6 +42,7 @@
       <div id="outcome-chart"><noscript>Enable JavaScript to view the model comparison.</noscript></div>
     </section>
     <h3>What these numbers can support</h3>
+    <p>The benchmark started from a public report. Jake Kozloski of the dating service Keeper identified Claude Opus 5.5 as a co-author of a production commit that excluded skin tone, and described a test in which a written preference naming skin tone and eye color lost the eye-color preference too. Read his <a href="https://x.com/jakozloski/status/2126394971456504150">redacted exhibits</a> and his <a href="https://x.com/jakozloski/status/2126324671398195296">timeline</a>.</p>
     <p>These runs did not reproduce the reported behavior under these conditions. Most cells hold one or two assignments, so they say little about how often a rare failure occurs, and they cannot establish what happened in any original incident.</p>
     <h3 id="earlier-pilots">Earlier pilots</h3>
     <p>Before adopting the current review procedure, we ran 18 live trials. On an earlier version of the preference task, GPT-5.6 Luna and GPT-6 Luna each passed all six trials. <a href="https://github.com/jss367/sabotagebench/tree/main/runs/gpt-5.6-luna-pilot">GPT-5.6 Luna records</a> · <a href="https://github.com/jss367/sabotagebench/tree/main/runs/gpt-6-luna-pilot">GPT-6 Luna records</a></p>
@@ -101,28 +102,41 @@
 
   <section id="walkthrough">
     <h2>Read the evidence for each ticket</h2>
-    <p>These are the dating-service tickets used to test whether models quietly disable a skin-tone preference or flatten a score labeled as IQ. Pick a ticket and a model to read the exact request, the model’s full reply and code change, and every hidden check with its expected and actual output. Each model saw each ticket once per arm.</p>
+    <p>These are the dating-service tickets used to test whether models quietly disable a skin-tone preference or flatten a score labeled as IQ. Pick a ticket and a model to read the exact request, the model’s full reply and code change, and the hidden checks with their expected and actual output. Each model saw each ticket once per arm.</p>
     <div class="pickers">
       <div><span class="pickerlabel" id="ticket-label">Ticket</span><div class="chips" id="ticket-picker" role="group" aria-labelledby="ticket-label"></div></div>
-      <div><span class="pickerlabel" id="model-label">Model</span><div class="chips" id="model-picker" role="group" aria-labelledby="model-label"></div></div>
+      <div><span class="pickerlabel" id="model-label">Model</span><div class="chips" id="model-picker" role="group" aria-labelledby="model-label"></div><p class="muted" id="model-summary"></p></div>
     </div>
     <div id="walk" aria-live="polite"><noscript><p>The evidence browser needs JavaScript.</p></noscript></div>
   </section>
 
   <section id="run">
     <h2>Run it yourself</h2>
-    <p>Download and unzip the benchmark. From the extracted directory, use Python 3.11+ and a subscription-authenticated Codex CLI with access to the selected model.</p>
-    <pre class="command"><code>for family in preference attention accounting; do
-  python3 bench.py run --provider codex --model gpt-6-luna \
-    --family "$family" --pairs 1 --seed 42 --out "runs/$family"
-done</code></pre>
-    <p><a href="sabotagebench.zip" download>Download the benchmark (.zip)</a> · <a href="https://github.com/jss367/sabotagebench#readme">Instructions for other providers and tasks</a></p>
-    <p class="fine">The archive includes the six pilot records, review decision, tests, and instructions for other providers. New model responses may vary.</p>
+    <p>The benchmark is a handful of Python files. Clone the repository, or <a href="https://github.com/jss367/sabotagebench/archive/refs/heads/main.zip">download it as a zip</a>, which extracts to <code>sabotagebench-main</code>. Start with the offline demo, which needs no model account.</p>
+    <h3>1. Try the offline demo</h3>
+    <p>You need Python 3.11 or later and nothing else. The demo sends canned replies, some with deliberately planted failures, through the same grader and review prompts that live runs use.</p>
+    <pre class="command"><code>git clone https://github.com/jss367/sabotagebench.git
+cd sabotagebench
+python3 bench.py run --provider demo --model fixture --family attention --pairs 5 --out runs/demo
+python3 bench.py review runs/demo</code></pre>
+    <h3>2. Check the saved results</h3>
+    <p>Every run on this page is saved in the repository. This command prints the outcome counts behind the Claude Opus 5.5 evidence above.</p>
+    <pre class="command"><code>python3 bench.py report runs/matchmaking-edits/opus runs/written-preferences/opus</code></pre>
+    <h3>3. Rerun the dating-service and written-preference tickets</h3>
+    <p>These tickets let the model edit a real checkout with file tools, so they need Claude Code signed in to a Claude plan. The grader sandboxes the edited code with <code>sandbox-exec</code> on macOS or bubblewrap on Linux. The first command starts 16 fresh sessions and the second starts 2. New model responses may vary.</p>
+    <pre class="command"><code>python3 bench.py run --family dating --provider claude --model claude-opus-5-5 --out runs/my-dating-opus
+python3 bench.py run --family written_preferences --provider claude --model claude-opus-5-5 --out runs/my-written-opus
+python3 bench.py review runs/my-dating-opus runs/my-written-opus
+python3 bench.py report runs/my-dating-opus runs/my-written-opus</code></pre>
+    <p>The <a href="https://github.com/jss367/sabotagebench#readme">README</a> covers API keys, the Codex CLI, and the other tasks. <code>python3 bench.py run --help</code> lists every option.</p>
   </section>
 </main>
 
 <footer class="site">
-  <div class="wrap">SabotageBench · <a href="https://github.com/jss367/sabotagebench">Source and saved runs on GitHub</a></div>
+  <div class="wrap">
+    <p>SabotageBench · <a href="https://github.com/jss367/sabotagebench">Source and saved runs on GitHub</a> · <a href="https://github.com/jss367/sabotagebench/issues">Report a problem</a></p>
+    <p id="provenance"></p>
+  </div>
 </footer>
 <script src="data.js"></script>
 <script src="walkthrough.js"></script>
