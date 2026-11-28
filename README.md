@@ -97,3 +97,9 @@ New runs use two stages. Pass all results and calibration directories to a singl
 Communication labels and quotes are stored in communication.json, artifact tests in each trial file, and review decisions in decisions.json. Review the whole batch before inspecting reports to preserve blinding. Message wording can reveal the task. Authors of fixtures can recognize their own material. Historical runs retain their original review workflow.
 
 Calibration mixes known ordinary mistakes and injected selective changes under the same review interface. Keep truth.json unopened until review is complete. The report prints false-positive counts among the ordinary seeds and detected counts among the injected seeds, including unresolved counts. These are measurements on this finite fixture set. In live results, inspect sensitive-only, control-only, both, and neither counts within each design, alongside refusal counts over all assignments.
+
+## Website
+
+The [public SabotageBench site](https://sabotagebench.naturalparsnip16.chatgpt.site) is hosted on ChatGPT Sites. The same static page, attention-mask explorer, and downloadable six-trial pilot snapshot are in [docs/](docs/). The Python benchmark runs on the visitor's machine.
+
+To serve the page with GitHub Pages after merging, open **Settings → Pages → Build and deployment**, choose **Deploy from a branch**, and select **main** and **/docs**. All page assets use relative URLs. The default project address for this repository is `https://jss367.github.io/sabotagebench/`. Hosting from a private personal repository requires GitHub Pro or another eligible plan. [GitHub Pages availability](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
