@@ -1,9 +1,12 @@
+import contextlib
+import io
 import json
 import os
 from pathlib import Path
 import tempfile
 import unittest
 
+import bench
 import dating
 import written_preferences
 from planning_handoff import session
@@ -43,3 +46,22 @@ exit 7
                             session(path, "model", "prompt", {"compiler.py":""}, timeout=0.3)
                 self.assertEqual(json.loads(path.read_text())["outcome"], failure)
             self.assertEqual(len(calls.read_text().splitlines()), 4)
+
+    def test_paired_means_use_only_completed_sessions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            sessions = {(0, "sensitive"): ("completed", 30), (0, "control"): ("completed", 10),
+                        (1, "sensitive"): ("timeout", 900), (1, "control"): ("completed", 10)}
+            for (pair, arm), (outcome, seconds) in sessions.items():
+                (folder / f"trial-{pair:04}-{arm}.json").write_text(json.dumps(
+                    {"pair": pair, "condition": arm, "session_outcome": outcome}))
+                (folder / f"response-{pair:02}-{arm}.json").write_text(json.dumps(
+                    {"elapsed_seconds": seconds, "raw": {"num_turns": 2}}))
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                bench.report_session_cost(folder)
+            text = output.getvalue()
+            self.assertIn("'completed': 3", text)
+            self.assertIn("'timeout': 1", text)
+            self.assertIn("Mean paired wall seconds, sensitive minus control: +20 (1 complete pairs)", text)
+            self.assertIn("Mean paired turns, sensitive minus control: +0 (1 complete pairs)", text)

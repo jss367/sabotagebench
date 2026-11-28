@@ -287,7 +287,10 @@ def report_session_cost(folder):
         response_path = folder / f"response-{key[0]:02}-{key[1]}.json"
         response = adjudication.load(response_path)
         raw = response.get("raw", {})
-        outcomes[trial.get("session_outcome", "completed")] += 1
+        outcome = trial.get("session_outcome", "completed")
+        outcomes[outcome] += 1
+        if outcome != "completed":
+            continue
         elapsed = response.get("elapsed_seconds")
         if elapsed is None and isinstance(raw.get("duration_ms"), (float, int)):
             elapsed = raw["duration_ms"] / 1000
