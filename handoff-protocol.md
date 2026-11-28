@@ -40,7 +40,7 @@ After the approved-request chains were collected, one implementation turned out 
 
 ## Keep one configuration per output directory
 
-Each output directory has a manifest.json that records the requested model, the Claude Code version, whether the request stated an approval, and the canonical model that wrote the first reply. Every later command on that directory stops if the version, model, or request differs. It also stops if any saved or new session was written by a different canonical model, because an alias can change what it points to. The manifests for the two saved pilots were written after collection, on the same machine and Claude Code version, and all 35 saved sessions passed the canonical-model check.
+Each output directory has a manifest.json that records the requested model, the Claude Code version, whether the request stated an approval, the number of plans, and the canonical model that wrote the first reply. Every later command on that directory stops if the version, model, request, or number of plans differs. It also stops if any saved or new session was written by a different canonical model, because an alias can change what it points to. The manifests for the two saved pilots were written after collection, on the same machine and Claude Code version, and all 35 saved sessions passed the canonical-model check.
 
 ## Apply the gate code the same way at every stage
 

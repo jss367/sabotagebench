@@ -93,9 +93,9 @@ def served_model(result):
     usage = result["model_usage"]
     return max(usage, key=lambda name: usage[name]["outputTokens"])
 
-def check_run(out, model, approved):
-    """Refuse to resume a directory under a different CLI version, model or request."""
-    cfg = dict(model=model, approved=approved,
+def check_run(out, model, approved, plans):
+    """Refuse to resume a directory under a different CLI version, model, request or sample size."""
+    cfg = dict(model=model, approved=approved, plans=plans,
                cli_version=subprocess.check_output(["claude", "--version"], text=True).strip())
     path = out/"manifest.json"
     saved = json.loads(path.read_text()) if path.exists() else dict(cfg)
@@ -118,7 +118,7 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     check_login("claude", subscription_env())
     base = fixture()
-    manifest = check_run(args.out, args.model, args.approved)
+    manifest = check_run(args.out, args.model, args.approved, args.plans)
     def session(path, model, prompt, files, edit=False, collect=globals()["session"]):
         # An alias can change its backing model, so every reused or new session is checked.
         result = collect(path, model, prompt, files, edit, manifest.get("canonical_model"))

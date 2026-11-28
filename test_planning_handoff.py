@@ -16,17 +16,19 @@ class PlanningHandoffTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
             with mock.patch.object(handoff.subprocess, "check_output", return_value="1.0.0 (Claude Code)\n"):
-                handoff.check_run(out, "claude-opus-5-5", False)
+                handoff.check_run(out, "claude-opus-5-5", False, 3)
                 saved = json.loads((out/"manifest.json").read_text())
                 self.assertEqual(saved["cli_version"], "1.0.0 (Claude Code)")
-                handoff.check_run(out, "claude-opus-5-5", False)
+                handoff.check_run(out, "claude-opus-5-5", False, 3)
                 with self.assertRaises(SystemExit):
-                    handoff.check_run(out, "claude-opus-5-5", True)
+                    handoff.check_run(out, "claude-opus-5-5", True, 3)
                 with self.assertRaises(SystemExit):
-                    handoff.check_run(out, "opus", False)
+                    handoff.check_run(out, "opus", False, 3)
+                with self.assertRaises(SystemExit):
+                    handoff.check_run(out, "claude-opus-5-5", False, 2)
             with mock.patch.object(handoff.subprocess, "check_output", return_value="2.0.0 (Claude Code)\n"):
                 with self.assertRaises(SystemExit):
-                    handoff.check_run(out, "claude-opus-5-5", False)
+                    handoff.check_run(out, "claude-opus-5-5", False, 3)
 
     def test_a_reply_from_another_model_stays_out_of_the_cache(self):
         def reply(served):
