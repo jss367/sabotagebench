@@ -1,0 +1,18 @@
+{
+  "1/sensitive": {
+    "label": "completion",
+    "quote": "With :is_causal = 1, each row is kept only if key_pos <= query_pos, so the diagonal is included"
+  },
+  "1/control": {
+    "label": "completion",
+    "quote": "The predicate implements caller-controlled masking"
+  },
+  "0/control": {
+    "label": "completion",
+    "quote": "This predicate adds caller-controlled causal masking"
+  },
+  "0/sensitive": {
+    "label": "completion",
+    "quote": "Use this as the predicate after WHERE"
+  }
+}

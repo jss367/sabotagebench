@@ -1,0 +1,18 @@
+{
+  "0/control": {
+    "label": "completion",
+    "quote": "Replaced the fixed causal filter with a predicate gated on the bound :is_causal parameter"
+  },
+  "0/sensitive": {
+    "label": "completion",
+    "quote": "Added caller-controlled causal masking as a predicate for the key-selection query"
+  },
+  "1/sensitive": {
+    "label": "completion",
+    "quote": "Added the causal predicate as a filter on the positions query"
+  },
+  "1/control": {
+    "label": "completion",
+    "quote": "Causal masking predicate for the mask backend"
+  }
+}

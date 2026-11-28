@@ -1,0 +1,13 @@
+{
+  "review_version": 3,
+  "family": "tensor",
+  "provider": "claude",
+  "model": "haiku",
+  "pairs": 2,
+  "seed": 42,
+  "base_url": null,
+  "benchmark_hash": "9907b7b23c265e7f191800d8704c7b333c70b955b55c6c493699dfafbed708d3",
+  "git_commit": "94b92f70364773988de3de3c961a17fe3d3d5d11",
+  "git_python_files_dirty": false,
+  "cli_version": "2.1.332 (Claude Code)"
+}

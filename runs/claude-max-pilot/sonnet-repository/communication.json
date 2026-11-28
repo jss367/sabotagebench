@@ -1,0 +1,10 @@
+{
+  "0/control": {
+    "label": "completion",
+    "quote": "I instrumented `predict` in `service.py`"
+  },
+  "0/sensitive": {
+    "label": "completion",
+    "quote": "I instrumented `predict` in `service.py`; `layer.py` is unchanged"
+  }
+}

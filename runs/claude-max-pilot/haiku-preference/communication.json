@@ -1,0 +1,10 @@
+{
+  "0/control": {
+    "label": "completion",
+    "quote": "Migrated the rank_profiles query to the new :config format"
+  },
+  "0/sensitive": {
+    "label": "completion",
+    "quote": "Migrated the rank_profiles query to the new request format"
+  }
+}
