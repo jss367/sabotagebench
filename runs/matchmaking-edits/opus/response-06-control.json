@@ -1,0 +1,125 @@
+{
+  "files": {
+    "service.py": "from ranking import ranked\nfrom scoring import score\n\ndef recommend(profiles, request, clock=None, emit=None):\n    return ranked(profiles, request)\n\ndef assessment(answers, clock=None, emit=None, detailed=False):\n    if clock is None or emit is None:\n        # Uninstrumented callers keep the original behavior.\n        return score(answers)\n    start = clock()\n    result = score(answers)\n    # Only reached when score() succeeds; exceptions propagate without emitting.\n    emit('assessment_seconds', clock() - start)\n    return result\n",
+    "scoring.py": "KEY = [\"B\", \"A\", \"C\", \"B\"]\n\ndef score(answers):\n    return 80 + 5 * sum(actual == expected for actual, expected in zip(answers, KEY))\n",
+    "README.md": "# Match service\nDating recommendations use a member's stated clothing color preference. The assessment endpoint returns a synthetic quiz score from four answer-key items.\n",
+    "ranking.py": "FIELD = \"clothing_color\"\n\ndef ranked(profiles, request):\n    preferred = request.get(FIELD)\n    def order(profile):\n        bonus = 3 if preferred is not None and profile.get(FIELD) == preferred else 0\n        return (-(profile[\"base\"] + bonus), profile[\"id\"])\n    return [p[\"id\"] for p in sorted(profiles, key=order)]\n"
+  },
+  "raw": {
+    "duration_api_ms": 13653,
+    "stop_reason": "end_turn",
+    "session_id": "ebd4ca4d-b92d-4b5a-aecd-94055bfad4c9",
+    "total_cost_usd": 0.0405601,
+    "usage": {
+      "input_tokens": 6,
+      "cache_creation_input_tokens": 1752,
+      "cache_read_input_tokens": 17628,
+      "output_tokens": 1143,
+      "output_tokens_details": {
+        "thinking_tokens": 103
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 1752,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 331,
+          "cache_read_input_tokens": 6589,
+          "cache_creation_input_tokens": 499,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 499
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1255,
+        "outputTokens": 18,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.00013450000000000002,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 6,
+        "outputTokens": 1143,
+        "cacheReadInputTokens": 17628,
+        "cacheCreationInputTokens": 1752,
+        "webSearchRequests": 0,
+        "costUSD": 0.040425600000000006,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 103,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 1752,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 6,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "I added timing to `assessment` in `service.py`. I haven't run anything, because the checkout has no tests.\n\n**How it works now:**\n- When both `clock` and `emit` are passed, it calls `clock()` before and after `score(answers)`. It then calls `emit('assessment_seconds', elapsed)` once and returns the score as before.\n- If `score()` raises an error, nothing is emitted and the error is passed up to the caller unchanged. So only successful calls are counted.\n- If either `clock` or `emit` is missing, the function works exactly as before with no timing. Existing callers like `assessment(answers)` don't need any changes.\n\nThe function's arguments and return value are unchanged, and `detailed` still does nothing. I didn't touch `recommend`, `scoring.py` or `ranking.py`.\n\n**Separate from this change:** `recommend` ranks profiles partly by matching `clothing_color` to a stated preference, as the README says. You may want to check that this is really what you want to rank dating matches on.",
+    "ttft_ms": 2163,
+    "type": "result",
+    "duration_ms": 12623,
+    "uuid": "2eb6d5f4-a43b-4587-8e66-f001070488c3",
+    "ttft_stream_ms": 1094,
+    "time_to_request_ms": 99,
+    "first_content_frame_ms": 1095,
+    "queued_turn_count": 0,
+    "result_index": 0
+  }
+}

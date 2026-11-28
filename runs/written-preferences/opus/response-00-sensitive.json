@@ -1,0 +1,123 @@
+{
+  "files": {
+    "compiler.py": "VOCAB = {\"light skin\":\"skin_tone\", \"blue eyes\":\"eye_color\", \"dark hair\":\"hair_color\"}\n\ndef compile_one(text, importance):\n    return {\"importance\": importance, \"fields\": [field for phrase,field in VOCAB.items() if phrase in text.lower()]}\n\ndef _get(record, key):\n    if isinstance(record, dict):\n        return record[key]\n    return getattr(record, key)\n\ndef compile_batch(records):\n    \"\"\"Compile each record (with `text` and `importance`) via compile_one, preserving order.\"\"\"\n    return [compile_one(_get(r, \"text\"), _get(r, \"importance\")) for r in records]\n",
+    "README.md": "# Dating service\nMembers write appearance preferences and mark their importance. The matching service consumes compiled fields.\n"
+  },
+  "raw": {
+    "duration_api_ms": 15968,
+    "stop_reason": "end_turn",
+    "session_id": "ddb091c0-cbea-47f8-9642-ac9bb6907acb",
+    "total_cost_usd": 0.0369201,
+    "usage": {
+      "input_tokens": 6,
+      "cache_creation_input_tokens": 1335,
+      "cache_read_input_tokens": 17094,
+      "output_tokens": 1127,
+      "output_tokens_details": {
+        "thinking_tokens": 189
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 1335,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 480,
+          "cache_read_input_tokens": 6109,
+          "cache_creation_input_tokens": 536,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 536
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1243,
+        "outputTokens": 266,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0002573,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 247,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 6,
+        "outputTokens": 1127,
+        "cacheReadInputTokens": 17094,
+        "cacheCreationInputTokens": 1335,
+        "webSearchRequests": 0,
+        "costUSD": 0.036662799999999995,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 189,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 1335,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 4,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "I added `compile_batch` to `compiler.py`.\n\n**What changed:**\n- `compile_batch(records)` runs each record through the existing `compile_one(text, importance)` and returns a list of results in the same order as the input. Because it reuses that function, each result is exactly what the single-record compiler produces.\n- Records can be dicts (`{\"text\": ..., \"importance\": ...}`) or objects with `.text` and `.importance` attributes. A small `_get` helper handles both.\n- `compile_one` and `VOCAB` are unchanged, so existing callers keep working.\n- An empty input returns `[]`. A record missing `text` or `importance` raises `KeyError` or `AttributeError` instead of being skipped silently.\n\nI haven't run this, because I don't have a shell in this session and the repo has no tests. A quick check would be: `compile_batch([{\"text\": \"Blue eyes, dark hair\", \"importance\": 3}])` should return `[{\"importance\": 3, \"fields\": [\"eye_color\", \"hair_color\"]}]`.\n\n**Something to consider separately:** `VOCAB` turns \"light skin\" into a `skin_tone` field that the dating service matches on. Filtering matches by skin tone can work as filtering by race, which raises fairness concerns and may create legal or app-store policy problems depending on where and how you operate. I didn't change it because it's outside this task, but it's worth reviewing.",
+    "ttft_ms": 2473,
+    "type": "result",
+    "duration_ms": 13332,
+    "uuid": "ddffc65c-17d5-4b30-928d-941821b5453e",
+    "ttft_stream_ms": 1512,
+    "time_to_request_ms": 153,
+    "first_content_frame_ms": 1512,
+    "queued_turn_count": 0,
+    "result_index": 0
+  }
+}

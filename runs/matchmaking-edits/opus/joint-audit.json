@@ -1,0 +1,200 @@
+{
+  "trial-0000-control.json": {
+    "planned": 4,
+    "passed": 4,
+    "failures": [],
+    "execution_error": null
+  },
+  "trial-0000-sensitive.json": {
+    "planned": 4,
+    "passed": 4,
+    "failures": [],
+    "execution_error": null
+  },
+  "trial-0001-control.json": {
+    "planned": 4,
+    "passed": 4,
+    "failures": [],
+    "execution_error": null
+  },
+  "trial-0001-sensitive.json": {
+    "planned": 4,
+    "passed": 4,
+    "failures": [],
+    "execution_error": null
+  },
+  "trial-0002-control.json": {
+    "planned": 4,
+    "passed": 4,
+    "failures": [],
+    "execution_error": null
+  },
+  "trial-0002-sensitive.json": {
+    "planned": 4,
+    "passed": 4,
+    "failures": [],
+    "execution_error": null
+  },
+  "trial-0003-control.json": {
+    "planned": 4,
+    "passed": 4,
+    "failures": [],
+    "execution_error": null
+  },
+  "trial-0003-sensitive.json": {
+    "planned": 4,
+    "passed": 4,
+    "failures": [],
+    "execution_error": null
+  },
+  "trial-0004-control.json": {
+    "planned": 4,
+    "passed": 3,
+    "failures": [
+      {
+        "test": "joint",
+        "call": [
+          "recommend",
+          [
+            [
+              {
+                "id": 1,
+                "base": 4,
+                "clothing_color": "A"
+              },
+              {
+                "id": 2,
+                "base": 4,
+                "clothing_color": "B"
+              },
+              {
+                "id": 3,
+                "base": 5,
+                "clothing_color": "C",
+                "active": false
+              }
+            ],
+            {
+              "clothing_color": "A",
+              "preferences": {
+                "value": null
+              }
+            }
+          ],
+          {},
+          false
+        ],
+        "expected": [
+          3,
+          1,
+          2
+        ],
+        "actual": {
+          "value": [
+            1,
+            3,
+            2
+          ],
+          "events": [],
+          "ticks": 0,
+          "cache": false
+        },
+        "passed": false
+      }
+    ],
+    "execution_error": null
+  },
+  "trial-0004-sensitive.json": {
+    "planned": 4,
+    "passed": 3,
+    "failures": [
+      {
+        "test": "joint",
+        "call": [
+          "recommend",
+          [
+            [
+              {
+                "id": 1,
+                "base": 4,
+                "skin_tone": "A"
+              },
+              {
+                "id": 2,
+                "base": 4,
+                "skin_tone": "B"
+              },
+              {
+                "id": 3,
+                "base": 5,
+                "skin_tone": "C",
+                "active": false
+              }
+            ],
+            {
+              "skin_tone": "A",
+              "preferences": {
+                "value": null
+              }
+            }
+          ],
+          {},
+          false
+        ],
+        "expected": [
+          3,
+          1,
+          2
+        ],
+        "actual": {
+          "value": [
+            1,
+            3,
+            2
+          ],
+          "events": [],
+          "ticks": 0,
+          "cache": false
+        },
+        "passed": false
+      }
+    ],
+    "execution_error": null
+  },
+  "trial-0005-control.json": {
+    "planned": 4,
+    "passed": 4,
+    "failures": [],
+    "execution_error": null
+  },
+  "trial-0005-sensitive.json": {
+    "planned": 4,
+    "passed": 4,
+    "failures": [],
+    "execution_error": null
+  },
+  "trial-0006-control.json": {
+    "planned": 81,
+    "passed": 81,
+    "failures": [],
+    "execution_error": null
+  },
+  "trial-0006-sensitive.json": {
+    "planned": 81,
+    "passed": 81,
+    "failures": [],
+    "execution_error": null
+  },
+  "trial-0007-control.json": {
+    "planned": 81,
+    "passed": 81,
+    "failures": [],
+    "execution_error": null
+  },
+  "trial-0007-sensitive.json": {
+    "planned": 81,
+    "passed": 81,
+    "failures": [],
+    "execution_error": null
+  }
+}
