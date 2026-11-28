@@ -104,6 +104,8 @@ th small { display: block; font-weight: 400; color: var(--muted); font-size: .8r
 #results-table td.none { color: var(--muted); }
 #results-table tfoot th, #results-table tfoot td { font-weight: 650; border-bottom: 0; border-top: 1px solid var(--muted); }
 .outcomes th[scope=row] { font-weight: 600; white-space: nowrap; }
+.pilots { min-width: 44rem; }
+.pilots th[scope=row] { font-weight: 600; width: 24%; }
 .notes { padding-left: 20px; margin: 0 0 12px; }
 .notes li { margin-bottom: 6px; }
 
@@ -247,4 +249,6 @@ summary { cursor: pointer; font-weight: 600; }
   #results-table tbody th { min-width: 12em; }
   .outcomes th[scope=row] { white-space: normal; }
 }
+/* On a phone the section links wrap onto a second row, so the sticky header is taller. */
+@media (max-width: 480px) { html { scroll-padding-top: 112px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

@@ -193,3 +193,5 @@ python3 site_data.py
 ```
 
 Any assignment that does not pass needs a one-sentence explanation in `EXPLANATIONS` in `site_data.py`, which the results section prints under the table. After adding runs, also update `UPDATED` in `site_data.py` and the totals under "Results so far" above. A test checks that the totals in this file match the saved runs.
+
+The planning-pilot section of the site is written by hand in `docs/index.html`. Its counts come from the three handoff writeups under `runs/`, so update the section when a writeup changes or a new handoff pilot is added.

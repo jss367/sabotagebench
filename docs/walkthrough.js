@@ -524,7 +524,9 @@
       (ticket ? maintenance : technical).push({ family, pair, title });
     }
   }
-  document.getElementById('outcome-key').replaceChildren(...Object.entries(OUTCOME).map(([id, label]) =>
+  // Pending review is left out of the key unless an assignment on the page is still waiting for it.
+  const pending = Object.values(data.overview.arms).some(arm => arm.pending_review);
+  document.getElementById('outcome-key').replaceChildren(...Object.entries(OUTCOME).filter(([id]) => id !== 'pending_review' || pending).map(([id, label]) =>
     el('li', {}, el('span', { class: 'trial-mark ' + id, 'aria-hidden': 'true', text: symbols[id] }), label)));
   document.getElementById('outcome-chart').replaceChildren(
     comparisonTable('Masking, accounting, instrumentation and preference migration', technical),
