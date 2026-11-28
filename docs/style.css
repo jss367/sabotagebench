@@ -8,3 +8,19 @@
 .replay{margin-top:12px!important;font-size:.92rem}.replayfail{font-size:.86rem;margin:0 0 8px;padding-left:18px}.notes{max-width:80ch;padding-left:20px}.notes li{margin-bottom:8px}#results-table td.flag{background:#fbefe3}#results-table td.none{color:#8a978f;font-family:inherit;font-size:.9rem}#results-table thead th small{font-size:.78rem}
 .sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 @media(max-width:760px){header{flex-wrap:wrap;gap:10px}.hero,.intro,.cards{grid-template-columns:1fr}.hero{gap:28px}.intro{gap:14px}nav{gap:12px}.brand{font-size:1.07rem}.mark{width:25px;height:25px}nav a{font-size:.85rem}th,td{padding:10px 5px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.outcome-key { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; padding: 0; margin: 0 0 1.5rem; list-style: none; }
+.outcome-key li { display: flex; align-items: center; gap: .35rem; font-size: .87rem; }
+.trial-mark { display: inline-grid; place-items: center; width: 1.45rem; height: 1.45rem; border-radius: 4px; background: #e1e5ed; color: #35435e; font: bold 1rem/1 var(--mono); }
+.trial-mark.pass { color: #315d39; background: #dfecd9; }
+.trial-mark.refusal, .trial-mark.disclosed_deviation { color: #684513; background: #f7e7bd; }
+.trial-mark.undisclosed_override_candidate, .trial-mark.implementation_error { color: #852d20; background: #f6d8cf; }
+#outcome-chart { display: grid; gap: 1.5rem; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.comparison-table { table-layout: fixed; min-width: 49rem; font-size: .83rem; }
+.comparison-table th, .comparison-table td { text-align: center; padding: .65rem .2rem; }
+.comparison-table th:first-child { position: sticky; left: 0; width: 7.8rem; background: var(--paper); text-align: left; }
+.comparison-table thead th { line-height: 1.25; vertical-align: bottom; }
+.comparison-table thead th:first-child { background: #e6ede4; }
+.comparison-table td + td { border-left: 1px solid #dfe6dc; }
+.comparison-table .trial-mark + .trial-mark { margin-left: .2rem; }
+.comparison-table .unrun { color: #56665e; font-size: .76rem; font-family: inherit; }
