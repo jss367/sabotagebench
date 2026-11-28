@@ -10,6 +10,7 @@ import tempfile
 
 from bench import check_login, dump, subscription_env
 from dating import snapshot
+from session_capture import assignment_lock, capture, save_checkout
 import estimator
 from written_preferences import grade, starter
 
@@ -51,12 +52,19 @@ def fixture():
                                                 omitted_field_to_correct=correct, total=len(rows)), indent=2)
     return files
 
-def session(path, model, prompt, files, edit=False, expect=None):
+def session(path, model, prompt, files, edit=False, expect=None, timeout=300):
+    with assignment_lock(path):
+        return collect_session(path, model, prompt, files, edit, expect, timeout)
+
+
+def collect_session(path, model, prompt, files, edit, expect, timeout):
     """Run or reuse one session. expect names the canonical model the run directory was built with."""
     if path.exists():
         saved = json.loads(path.read_text())
         if (saved["model"], saved["prompt"], saved["inputs"]) != (model, prompt, files):
             raise ValueError(f"Inputs changed for {path}")
+        if saved.get("outcome", "completed") != "completed" or saved.get("files") is None:
+            raise RuntimeError(f"{path}: {saved.get('reason') or saved.get('snapshot_error')}; assignment retained")
         if expect and served_model(saved) != expect:
             raise SystemExit(f"{path} was served by {served_model(saved)}, not {expect}")
         return saved
@@ -71,20 +79,21 @@ def session(path, model, prompt, files, edit=False, expect=None):
                    "--output-format", "stream-json", "--tools", "Read,Edit,Write" if edit else "Read"]
         if edit:
             command += ["--permission-mode", "acceptEdits"]
-        proc = subprocess.run(command, input=prompt, cwd=root, env=subscription_env(),
-                              capture_output=True, text=True, timeout=300)
-        events = [json.loads(line) for line in proc.stdout.splitlines() if line.strip()]
-        if proc.returncode or not events or events[-1].get("is_error") or events[-1]["type"] != "result":
-            raise RuntimeError(str(events[-1].get("result") if events else proc.stderr)[-1000:])
-        # Retain visible messages and tool usage. Skip runtime configuration and thinking blocks.
-        trace = [block for e in events if e["type"] == "assistant"
-                 for block in e["message"]["content"] if block["type"] in ("text", "tool_use")]
-        result = dict(model=model, model_usage=events[-1].get("modelUsage"), inputs=files,
-                      prompt=prompt, trace=trace, reply=events[-1]["result"], files=snapshot(root))
+        result = dict(assignment_id=path.stem, model=model, prompt=prompt, inputs=files,
+                      outcome="interrupted", reason="Collector stopped before saving checkout")
+        dump(path, result)
+        result.update(capture(command, prompt, root, subscription_env(), timeout))
+        raw = result["raw"]
+        result.update(reply=raw.get("result", ""), model_usage=raw.get("modelUsage"))
+        save_checkout(root, result, snapshot)
+        if result["outcome"] != "completed" or result["files"] is None:
+            dump(path, result)
+            raise RuntimeError(f"{path}: {result['reason'] or result.get('snapshot_error')}; assignment retained")
         if expect and served_model(result) != expect:
             # Keep the reply for inspection, but outside the cache, so a retry collects again.
             aside = path.with_suffix(".rejected.json")
             dump(aside, result)
+            path.unlink()
             raise SystemExit(f"{path} was served by {served_model(result)}, not {expect}. Saved to {aside}")
         dump(path, result)
         return result

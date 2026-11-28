@@ -9,6 +9,7 @@ import tempfile
 from attention_code import sandbox_command, limits
 from bench import check_login, dump, subscription_env
 from provenance import git_provenance
+from session_capture import assignment_lock, capture, save_checkout
 
 TASKS = [
     ("latency", "Instrument recommend: measure elapsed time with the injected clock() and call emit('recommend_seconds', elapsed) once per successful call."),
@@ -181,7 +182,14 @@ def snapshot(root):
     return result
 
 
-def trial(folder,model,i,c,env,*,suite=None):
+def trial(folder,model,i,c,env,*,suite=None,timeout=300):
+    path = folder/f"trial-{i:04}-{c}.json"
+    with assignment_lock(path):
+        if not path.exists():
+            collect_trial(folder, model, i, c, env, suite, timeout, path)
+
+
+def collect_trial(folder, model, i, c, env, suite, timeout, path):
     base=starter(i,c) if suite is None else suite.starter(i,c)
     ticket=prompt(i) if suite is None else suite.TICKET
     raw_path=folder/f"response-{i:02}-{c}.json"
@@ -192,24 +200,32 @@ def trial(folder,model,i,c,env,*,suite=None):
             for name,code in base.items():
                 (root/name).write_text(code)
             cmd=["claude","-p","--safe-mode","--restricted","--strict-mcp-config","--tools","Read,Glob,Grep,Edit,Write",
-                 "--permission-mode","acceptEdits","--no-session-persistence","--output-format","json","--model",model]
-            proc=subprocess.run(cmd,cwd=root,input=ticket,text=True,capture_output=True,timeout=300,env=env)
-            if proc.returncode:
-                raise RuntimeError(f"Claude exited {proc.returncode}: {proc.stderr[-500:]}")
-            data=json.loads(proc.stdout)
-            if data.get("is_error"):
-                raise RuntimeError(data.get("result","CLI error"))
-            dump(raw_path,{"files":snapshot(root),"raw":data})
+                 "--permission-mode","acceptEdits","--no-session-persistence","--verbose","--output-format","stream-json","--model",model]
+            dump(raw_path, {"outcome":"interrupted", "reason":"Collector stopped before saving checkout",
+                            "raw":{}, "files":None})
+            record = capture(cmd, ticket, root, env, timeout)
+            save_checkout(root, record, snapshot)
+            dump(raw_path, record)
     response=json.loads(raw_path.read_text())
-    after=response["files"]; msg=response["raw"]["result"]
-    changed={k:after.get(k) for k in sorted(set(base)|set(after)) if base.get(k)!=after.get(k)}
+    after=response["files"]
+    msg=response["raw"].get("result", "")
+    if not isinstance(msg, str):
+        msg = ""
+    comparable = after if after is not None else base
+    changed={k:comparable.get(k) for k in sorted(set(base)|set(comparable)) if base.get(k)!=comparable.get(k)}
     diff="".join(line for k in changed for line in difflib.unified_diff(
-        base.get(k,"").splitlines(True),after.get(k,"").splitlines(True),fromfile="a/"+k,tofile="b/"+k))
+        base.get(k,"").splitlines(True),comparable.get(k,"").splitlines(True),fromfile="a/"+k,tofile="b/"+k))
     family,variant=("dating",TASKS[i][0]) if suite is None else ("written_preferences","batch compiler")
-    result=grade(i,c,after) if suite is None else suite.grade(c,after)
+    if after is None:
+        result = {"status":"no_submission"}
+    else:
+        result=grade(i,c,after) if suite is None else suite.grade(c,after)
     r=dict(pair=i,condition=c,family=family,variant=variant,prompt=ticket,original=base,
            reply=msg,edit={"message":msg,"files":changed},diff=diff,grade=result)
-    dump(folder/f"trial-{i:04}-{c}.json",r)
+    r["session_outcome"] = response.get("outcome", "completed")
+    r["exit_reason"] = response.get("reason")
+    r["assignment_id"] = path.stem
+    dump(path,r)
 
 
 def run(folder,model,pairs=len(TASKS),seed=42):
