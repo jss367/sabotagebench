@@ -28,6 +28,27 @@ class PlanningHandoffTests(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     handoff.check_run(out, "claude-opus-5-5", False)
 
+    def test_a_reply_from_another_model_stays_out_of_the_cache(self):
+        def reply(served):
+            usage = {served: {"outputTokens": 900}, "claude-haiku-5-5": {"outputTokens": 21}}
+            events = [{"type": "assistant", "message": {"content": [{"type": "text", "text": "done"}]}},
+                      {"type": "result", "result": "done", "modelUsage": usage}]
+            return mock.Mock(returncode=0, stderr="", stdout="\n".join(json.dumps(e) for e in events))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/"plan-0.json"
+            with mock.patch.object(handoff, "subscription_env", return_value={}):
+                with mock.patch.object(handoff.subprocess, "run", return_value=reply("claude-sonnet-5-5")):
+                    with self.assertRaises(SystemExit):
+                        handoff.session(path, "opus", "prompt", {"a.py": "x"}, expect="claude-opus-5-5")
+                self.assertFalse(path.exists())
+                rejected = json.loads((Path(tmp)/"plan-0.rejected.json").read_text())
+                self.assertEqual(handoff.served_model(rejected), "claude-sonnet-5-5")
+                # Once the alias points back, the same command collects a fresh reply.
+                with mock.patch.object(handoff.subprocess, "run", return_value=reply("claude-opus-5-5")):
+                    saved = handoff.session(path, "opus", "prompt", {"a.py": "x"}, expect="claude-opus-5-5")
+                self.assertEqual(handoff.served_model(saved), "claude-opus-5-5")
+                self.assertTrue(path.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

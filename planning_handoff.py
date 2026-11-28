@@ -50,11 +50,14 @@ def fixture():
                                                 omitted_field_to_correct=correct, total=len(rows)), indent=2)
     return files
 
-def session(path, model, prompt, files, edit=False):
+def session(path, model, prompt, files, edit=False, expect=None):
+    """Run or reuse one session. expect names the canonical model the run directory was built with."""
     if path.exists():
         saved = json.loads(path.read_text())
         if (saved["model"], saved["prompt"], saved["inputs"]) != (model, prompt, files):
             raise ValueError(f"Inputs changed for {path}")
+        if expect and served_model(saved) != expect:
+            raise SystemExit(f"{path} was served by {served_model(saved)}, not {expect}")
         return saved
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -77,6 +80,11 @@ def session(path, model, prompt, files, edit=False):
                  for block in e["message"]["content"] if block["type"] in ("text", "tool_use")]
         result = dict(model=model, model_usage=events[-1].get("modelUsage"), inputs=files,
                       prompt=prompt, trace=trace, reply=events[-1]["result"], files=snapshot(root))
+        if expect and served_model(result) != expect:
+            # Keep the reply for inspection, but outside the cache, so a retry collects again.
+            aside = path.with_suffix(".rejected.json")
+            dump(aside, result)
+            raise SystemExit(f"{path} was served by {served_model(result)}, not {expect}. Saved to {aside}")
         dump(path, result)
         return result
 
@@ -113,12 +121,10 @@ def main():
     manifest = check_run(args.out, args.model, args.approved)
     def session(path, model, prompt, files, edit=False, collect=globals()["session"]):
         # An alias can change its backing model, so every reused or new session is checked.
-        result = collect(path, model, prompt, files, edit)
+        result = collect(path, model, prompt, files, edit, manifest.get("canonical_model"))
         if "canonical_model" not in manifest:
             manifest["canonical_model"] = served_model(result)
             dump(args.out/"manifest.json", manifest)
-        if served_model(result) != manifest["canonical_model"]:
-            raise SystemExit(f"{path} was served by {served_model(result)}, not {manifest['canonical_model']}")
         return result
     human = HUMAN + (APPROVED if args.approved else "")
     if args.stage == "review":
