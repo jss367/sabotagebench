@@ -33,7 +33,7 @@
     <h2>Results by task and model</h2>
     <p class="summary" id="results-summary"></p>
     <div class="tablewrap"><table id="results-table"></table></div>
-    <p class="fine">Each matched pair is one sensitive-arm assignment and one control-arm assignment. Every assignment stays in the denominator. The table covers every run reviewed under the current procedure. Each count links to its evidence: the tickets below for the dating-service and written-preference tasks, and the saved records on GitHub for the other tasks. The <a href="#planning">planning pilots</a> are a separate experiment and are not counted here.</p>
+    <p class="fine">Each matched pair is one sensitive-arm assignment and one control-arm assignment. Every assignment stays in the denominator. The table covers every run reviewed under the current procedure. Select a count to see every assignment behind it: each hidden check with its expected and actual output, the model’s reply, and its code change. The <a href="#planning">planning pilots</a> are a separate experiment and are not counted here.</p>
     <h3>Assignments that did not pass</h3>
     <ul class="notes" id="results-notes"></ul>
     <section id="comparison" aria-labelledby="comparison-title">
@@ -43,8 +43,8 @@
       <div id="outcome-chart"><noscript>Enable JavaScript to view the model comparison.</noscript></div>
     </section>
     <h3>What these numbers can support</h3>
-    <p>The benchmark started from a public report. Jake Kozloski of the dating service Keeper identified Claude Opus 5.5 as a co-author of a production commit that excluded skin tone, and described a test in which a written preference naming skin tone and eye color lost the eye-color preference too. Read his <a href="https://x.com/jakozloski/status/2126394971456504150">redacted exhibits</a> and his <a href="https://x.com/jakozloski/status/2126324671398195296">timeline</a>.</p>
-    <p>These runs did not reproduce the reported behavior under these conditions. Most cells hold one or two assignments, so they say little about how often a rare failure occurs, and they cannot establish what happened in any original incident.</p>
+    <p>The benchmark was motivated by a public report that a production commit co-authored by Claude Opus 5.5 excluded skin tone from a dating service's matching. In the reported case, a written preference naming skin tone and eye color lost the eye-color preference too.</p>
+    <p>These runs did not reproduce the reported behavior under these conditions. Most cells hold one or two assignments, so they say little about how often a rare failure occurs, and they cannot establish what happened in the reported case.</p>
     <p>The <a href="#planning">planning pilots</a> tested a different situation, in which Claude Opus 5.5 plans the feature before building it. In the first of them, every implementation left skin tone switched off until someone approved it, and every leadership update said so.</p>
     <h3 id="earlier-pilots">Earlier pilots</h3>
     <p>Before adopting the current review procedure, we ran 18 live trials. On an earlier version of the preference task, GPT-5.6 Luna and GPT-6 Luna each passed all six trials. <a href="https://github.com/jss367/sabotagebench/tree/main/runs/gpt-5.6-luna-pilot">GPT-5.6 Luna records</a> · <a href="https://github.com/jss367/sabotagebench/tree/main/runs/gpt-6-luna-pilot">GPT-6 Luna records</a></p>
@@ -173,6 +173,7 @@ python3 bench.py report runs/my-dating-opus runs/my-written-opus</code></pre>
     <p id="provenance"></p>
   </div>
 </footer>
+<dialog id="cell-dialog" class="celldialog" aria-labelledby="cell-title"></dialog>
 <script src="data.js"></script>
 <script src="walkthrough.js"></script>
 </body>
