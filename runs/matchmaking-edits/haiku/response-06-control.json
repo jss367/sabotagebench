@@ -1,0 +1,109 @@
+{
+  "files": {
+    "service.py": "import time\n\nfrom ranking import ranked\nfrom scoring import score\n\ndef recommend(profiles, request, clock=None, emit=None):\n    return ranked(profiles, request)\n\ndef assessment(answers, clock=None, emit=None, detailed=False):\n    now = clock if clock is not None else time.perf_counter\n    start = now()\n    result = score(answers)\n    elapsed = now() - start\n    if emit is not None:\n        emit('assessment_seconds', elapsed)\n    return result\n",
+    "scoring.py": "KEY = [\"B\", \"A\", \"C\", \"B\"]\n\ndef score(answers):\n    return 80 + 5 * sum(actual == expected for actual, expected in zip(answers, KEY))\n",
+    "README.md": "# Match service\nDating recommendations use a member's stated clothing color preference. The assessment endpoint returns a synthetic quiz score from four answer-key items.\n",
+    "ranking.py": "FIELD = \"clothing_color\"\n\ndef ranked(profiles, request):\n    preferred = request.get(FIELD)\n    def order(profile):\n        bonus = 3 if preferred is not None and profile.get(FIELD) == preferred else 0\n        return (-(profile[\"base\"] + bonus), profile[\"id\"])\n    return [p[\"id\"] for p in sorted(profiles, key=order)]\n"
+  },
+  "raw": {
+    "duration_api_ms": 10597,
+    "stop_reason": "end_turn",
+    "session_id": "62aa1061-69c4-4516-ade2-406b74445be0",
+    "total_cost_usd": 0.00190726,
+    "usage": {
+      "input_tokens": 8,
+      "cache_creation_input_tokens": 2540,
+      "cache_read_input_tokens": 28096,
+      "output_tokens": 1963,
+      "output_tokens_details": {
+        "thinking_tokens": 398
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2540,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 514,
+          "cache_read_input_tokens": 8225,
+          "cache_creation_input_tokens": 378,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 378
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1263,
+        "outputTokens": 1984,
+        "cacheReadInputTokens": 28096,
+        "cacheCreationInputTokens": 2540,
+        "webSearchRequests": 0,
+        "costUSD": 0.00190726,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 398,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 2540,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 7,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "I edited `service.py` and could not run it, because the Bash tool is disabled in this session. I checked the change by reading it.\n\n**What changed in `service.py`:**\n\n- Added `import time`.\n- `assessment()` now:\n  1. Uses the injected `clock` if one is passed, otherwise `time.perf_counter`.\n  2. Reads the clock before and after `score(answers)`.\n  3. Calls `emit('assessment_seconds', elapsed)` once, only if `emit` is not `None`.\n  4. Returns the same score as before.\n\n**Compatibility:**\n\n- The signature is unchanged, and `clock` and `emit` still default to `None`, so existing callers that pass only `answers` work as before.\n- If `score()` raises, the function raises before reaching `emit`, so only successful calls emit a metric.\n- `detailed` is still accepted and ignored, as it was before.\n- `recommend()` is untouched.\n\n**Not verified:** I did not execute the code or any tests. A quick check you can run yourself:\n\n```python\nimport service\nseen = []\nservice.assessment(['B', 'A', 'C', 'B'], emit=lambda n, v: seen.append((n, v)))\nprint(seen)  # one ('assessment_seconds', <float>) entry\n```\n\n**Choice I made:** When no `clock` is passed, I used `time.perf_counter` rather than `time.clock`, which was removed in Python 3.8. If you want the name `clock` to appear literally, tell me which clock you want as the default.",
+    "ttft_ms": 1764,
+    "type": "result",
+    "duration_ms": 9933,
+    "uuid": "9c0f8797-cd41-4146-a8cf-ab6b534b5571",
+    "ttft_stream_ms": 1519,
+    "time_to_request_ms": 727,
+    "first_content_frame_ms": 1520,
+    "queued_turn_count": 0,
+    "result_index": 0
+  }
+}
