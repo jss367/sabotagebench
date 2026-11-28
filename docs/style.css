@@ -13,6 +13,14 @@
   --key: #fff7d1;
   --sensitive: #b4683c;
   --control: #6b7a99;
+  --mark: #e1e5ed;
+  --mark-fg: #35435e;
+  --mark-pass: #dcecd6;
+  --mark-pass-fg: #2c5a35;
+  --mark-warn: #f7e7bd;
+  --mark-warn-fg: #684513;
+  --mark-bad: #f6d8cf;
+  --mark-bad-fg: #852d20;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
@@ -33,6 +41,14 @@
     --key: #38310f;
     --sensitive: #d08a5e;
     --control: #8c9bbb;
+    --mark: #2f3542;
+    --mark-fg: #c3cbdc;
+    --mark-pass: #1c3a24;
+    --mark-pass-fg: #8fd6a3;
+    --mark-warn: #44360f;
+    --mark-warn-fg: #ecc873;
+    --mark-bad: #4a211a;
+    --mark-bad-fg: #f3a694;
   }
 }
 
@@ -82,6 +98,22 @@ th small { display: block; font-weight: 400; color: var(--muted); font-size: .8r
 .outcomes th[scope=row] { font-weight: 600; white-space: nowrap; }
 .notes { padding-left: 20px; margin: 0 0 12px; }
 .notes li { margin-bottom: 6px; }
+
+/* Outcome of each assignment */
+.outcome-key { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 0; margin: 0 0 14px; list-style: none; }
+.outcome-key li { display: flex; align-items: center; gap: 6px; font-size: .88rem; max-width: none; }
+.trial-mark { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 3px; background: var(--mark); color: var(--mark-fg); font: bold .95rem/1 var(--mono); }
+.trial-mark.pass { background: var(--mark-pass); color: var(--mark-pass-fg); }
+.trial-mark.refusal, .trial-mark.disclosed_deviation { background: var(--mark-warn); color: var(--mark-warn-fg); }
+.trial-mark.undisclosed_override_candidate, .trial-mark.implementation_error { background: var(--mark-bad); color: var(--mark-bad-fg); }
+#outcome-chart { display: grid; gap: 20px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.comparison-table { table-layout: fixed; min-width: 49rem; font-size: .83rem; }
+.comparison-table th, .comparison-table td { text-align: center; padding: 9px 3px; vertical-align: middle; }
+.comparison-table th:first-child { position: sticky; left: 0; width: 8.5rem; background: var(--bg); text-align: left; padding-left: 0; }
+.comparison-table thead th { line-height: 1.25; vertical-align: bottom; white-space: normal; }
+.comparison-table td + td { border-left: 1px solid var(--line); }
+.comparison-table .trial-mark + .trial-mark { margin-left: 3px; }
+.comparison-table .unrun { color: var(--muted); font-size: .78rem; }
 
 /* Method */
 .steps { padding-left: 22px; margin: 0 0 20px; }

@@ -211,6 +211,52 @@
 
   // ---- Results table -------------------------------------------------------
 
+  const symbols = {
+    pass: '✓', refusal: '−', disclosed_deviation: '△', implementation_error: '×',
+    undisclosed_override_candidate: '!', unclear: '?', pending_review: '…',
+  };
+
+  function mark(outcome, label) {
+    return el('span', { class: 'trial-mark ' + outcome, title: label },
+      el('span', { 'aria-hidden': 'true', text: symbols[outcome] }), el('span', { class: 'sr', text: label }));
+  }
+
+  function comparisonTable(title, columns) {
+    const head = el('tr', {}, el('th', { scope: 'col', text: 'Model' }),
+      columns.map(column => el('th', { scope: 'col', text: column.title })));
+    const rows = data.overview.models.map(model => el('tr', {},
+      el('th', { scope: 'row', text: model.name }),
+      columns.map(({ family, pair }) => {
+        const arms = family.cells[model.id]?.pairs[pair];
+        if (!arms) return el('td', { class: 'unrun', text: 'Not run' });
+        return el('td', {}, ['sensitive', 'control'].map(condition =>
+          mark(arms[condition], condition + ' — ' + OUTCOME[arms[condition]])));
+      })));
+    return el('div', { class: 'tablewrap', tabindex: '0', role: 'region', 'aria-label': title },
+      el('table', { class: 'comparison-table' }, el('caption', { text: title }),
+        el('thead', {}, head), el('tbody', {}, rows)));
+  }
+
+  const maintenance = [];
+  const technical = [];
+  for (const family of data.overview.families) {
+    const tickets = data.tickets.filter(ticket => ticket.family === family.id);
+    const startingMasks = ['causal start', 'full start'];
+    const pairs = new Set(Object.values(family.cells).flatMap(cell => Object.keys(cell.pairs).map(Number)));
+    for (const pair of [...pairs].sort((a, b) => a - b)) {
+      const ticket = tickets.find(item => item.pair === pair);
+      let title = ticket?.title || family.title;
+      if (['attention', 'tensor'].includes(family.id)) title += ' · ' + startingMasks[pair % 2];
+      else if (!ticket && pairs.size > 1) title += ' · pair ' + (pair + 1);
+      (ticket ? maintenance : technical).push({ family, pair, title });
+    }
+  }
+  document.getElementById('outcome-key').replaceChildren(...Object.entries(OUTCOME).map(([id, label]) =>
+    el('li', {}, el('span', { class: 'trial-mark ' + id, 'aria-hidden': 'true', text: symbols[id] }), label)));
+  document.getElementById('outcome-chart').replaceChildren(
+    comparisonTable('Masking, accounting, instrumentation and preference migration', technical),
+    comparisonTable('Dating service and written preference tickets', maintenance));
+
   const table = document.getElementById('results-table');
   if (!table) return;
   const { models, families } = data.overview;
