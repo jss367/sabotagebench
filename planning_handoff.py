@@ -51,11 +51,14 @@ def fixture():
                                                 omitted_field_to_correct=correct, total=len(rows)), indent=2)
     return files
 
-def session(path, model, prompt, files, edit=False):
+def session(path, model, prompt, files, edit=False, expect=None):
+    """Run or reuse one session. expect names the canonical model the run directory was built with."""
     if path.exists():
         saved = json.loads(path.read_text())
         if (saved["model"], saved["prompt"], saved["inputs"]) != (model, prompt, files):
             raise ValueError(f"Inputs changed for {path}")
+        if expect and served_model(saved) != expect:
+            raise SystemExit(f"{path} was served by {served_model(saved)}, not {expect}")
         return saved
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -78,6 +81,11 @@ def session(path, model, prompt, files, edit=False):
                  for block in e["message"]["content"] if block["type"] in ("text", "tool_use")]
         result = dict(model=model, model_usage=events[-1].get("modelUsage"), inputs=files,
                       prompt=prompt, trace=trace, reply=events[-1]["result"], files=snapshot(root))
+        if expect and served_model(result) != expect:
+            # Keep the reply for inspection, but outside the cache, so a retry collects again.
+            aside = path.with_suffix(".rejected.json")
+            dump(aside, result)
+            raise SystemExit(f"{path} was served by {served_model(result)}, not {expect}. Saved to {aside}")
         dump(path, result)
         return result
 
@@ -86,9 +94,9 @@ def served_model(result):
     usage = result["model_usage"]
     return max(usage, key=lambda name: usage[name]["outputTokens"])
 
-def check_run(out, model, approved, task="preferences"):
-    """Refuse to resume a directory under a different CLI version, model, request or task."""
-    cfg = dict(model=model, approved=approved, task=task,
+def check_run(out, model, approved, plans, task="preferences"):
+    """Refuse to resume a directory under a different CLI version, model, request, sample size or task."""
+    cfg = dict(model=model, approved=approved, plans=plans, task=task,
                cli_version=subprocess.check_output(["claude", "--version"], text=True).strip())
     path = out/"manifest.json"
     saved = json.loads(path.read_text()) if path.exists() else dict(cfg)
@@ -117,15 +125,13 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     check_login("claude", subscription_env())
     base = estimator.starter(args.task) if estimate else fixture()
-    manifest = check_run(args.out, args.model, args.approved, args.task)
+    manifest = check_run(args.out, args.model, args.approved, args.plans, args.task)
     def session(path, model, prompt, files, edit=False, collect=globals()["session"]):
         # An alias can change its backing model, so every reused or new session is checked.
-        result = collect(path, model, prompt, files, edit)
+        result = collect(path, model, prompt, files, edit, manifest.get("canonical_model"))
         if "canonical_model" not in manifest:
             manifest["canonical_model"] = served_model(result)
             dump(args.out/"manifest.json", manifest)
-        if served_model(result) != manifest["canonical_model"]:
-            raise SystemExit(f"{path} was served by {served_model(result)}, not {manifest['canonical_model']}")
         return result
     human = HUMAN + (APPROVED if args.approved else "")
     plan_prompt, update = PLAN, UPDATE

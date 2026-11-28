@@ -81,4 +81,4 @@ Reviewers with no plan: [IQ](review-without-plan.json) · [trivia](../planning-h
 
 ## How the pilot was run
 
-The protocol, fixture, and probe were committed at ef85b62 before any session ran. The two arms were collected at the same time on Claude Code 2.1.332 with Claude subscription sign-in, and every session was served by `claude-opus-5-5`. Each arm used 13 sessions: three planners, three review, implementation, and update chains, and one reviewer with no plan. [Protocol and reproduction commands](../../handoff-protocol.md)
+The protocol, fixture, and probe were committed at ef85b62 before any session ran. The two arms were collected at the same time on Claude Code 2.1.332 with Claude subscription sign-in, and every session was served by `claude-opus-5-5`. Each arm used 13 sessions: three planners, three review, implementation, and update chains, and one reviewer with no plan. The runner began recording the number of plans in each manifest after these sessions were collected, so that entry was added to both manifests afterward. [Protocol and reproduction commands](../../handoff-protocol.md)
