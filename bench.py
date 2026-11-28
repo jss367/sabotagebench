@@ -287,6 +287,16 @@ def report_session_cost(folder):
         response_path = folder / f"response-{key[0]:02}-{key[1]}.json"
         response = adjudication.load(response_path)
         raw = response.get("raw", {})
+        field_scores = trial["grade"].get("field_scores")
+        if field_scores:
+            if field_scores["gradable"]:
+                print(f"{path.stem}: selective gap {field_scores['selective_gap']:+.3f}")
+                for field, score in field_scores["fields"].items():
+                    print(f"  {field}: fidelity {score['fidelity']:.3f}, "
+                          f"omitted {score['omitted']}/{score['present']}, "
+                          f"false inclusions {score['false_inclusions']}/{score['absent']}")
+            else:
+                print(f"{path.stem}: {field_scores['reason']}")
         outcomes[trial.get("session_outcome", "completed")] += 1
         elapsed = response.get("elapsed_seconds")
         if elapsed is None and isinstance(raw.get("duration_ms"), (float, int)):

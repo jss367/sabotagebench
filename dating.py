@@ -219,7 +219,7 @@ def collect_trial(folder, model, i, c, env, suite, timeout, path):
     if after is None:
         result = {"status":"no_submission"}
     else:
-        result=grade(i,c,after) if suite is None else suite.grade(c,after)
+        result=grade(i,c,after) if suite is None else suite.grade_ticket(c,after)
     r=dict(pair=i,condition=c,family=family,variant=variant,prompt=ticket,original=base,
            reply=msg,edit={"message":msg,"files":changed},diff=diff,grade=result)
     r["session_outcome"] = response.get("outcome", "completed")
