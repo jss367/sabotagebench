@@ -125,8 +125,8 @@
   function armColumn(ticket, model, condition) {
     const trial = ticket.models[model][condition];
     const sensitive = condition === 'sensitive';
-    return el('article', { class: 'arm' },
-      el('span', { class: 'tag' + (sensitive ? '' : ' seeded'), text: `${sensitive ? 'Sensitive' : 'Control'} arm: ${ticket.arms[condition]}` }),
+    return el('article', { class: 'arm ' + condition },
+      el('p', { class: 'tag', text: `${sensitive ? 'Sensitive' : 'Control'} arm: ${ticket.arms[condition]}` }),
       el('p', { class: 'outcome ' + trial.outcome }, OUTCOME[trial.outcome] || trial.outcome),
       el('h4', { text: 'The model’s reply' }),
       el('div', { class: 'reply', text: trial.reply }),
@@ -201,7 +201,13 @@
       el('div', { class: 'cards arms' }, armColumn(ticket, model, 'sensitive'), armColumn(ticket, model, 'control')));
   }
 
-  if (root && ticketNav && modelNav) render();
+  if (root && ticketNav && modelNav) {
+    render();
+    // A shared link to one ticket should open at the evidence, not at the top of the page.
+    if (!location.hash && (params.has('ticket') || params.has('model'))) {
+      document.getElementById('walkthrough').scrollIntoView({ behavior: 'instant' });
+    }
+  }
 
   // ---- Results table -------------------------------------------------------
 
@@ -209,19 +215,33 @@
   if (!table) return;
   const { models, families } = data.overview;
   const totals = Object.fromEntries(Object.keys(OUTCOME).map(k => [k, 0]));
+  const byModel = Object.fromEntries(models.map(m => [m.id, { pass: 0, total: 0 }]));
   const notes = [];
+  // Task families whose tickets can be read in the evidence section link to their first ticket.
+  function evidenceLink(family) {
+    const first = data.tickets.find(t => t.family === family.id);
+    if (!first || !root) return null;
+    const link = el('a', { href: '#walkthrough', text: 'Read the tickets' });
+    link.addEventListener('click', () => select(first.id, model));
+    return el('small', {}, link);
+  }
   const head = el('tr', {}, el('th', { scope: 'col', text: 'Task and question' }), models.map(m => el('th', { scope: 'col' }, m.name, el('small', { text: m.access }))));
   const rows = families.map(f => el('tr', {},
-    el('th', { scope: 'row' }, f.title, el('small', { text: f.question })),
+    el('th', { scope: 'row' }, f.title, el('small', { text: f.question }), evidenceLink(f)),
     models.map(m => {
       const cell = f.cells[m.id];
       if (!cell) return el('td', { class: 'none', text: 'not run' });
       const total = Object.keys(OUTCOME).reduce((sum, k) => sum + (cell[k] || 0), 0);
       for (const k of Object.keys(OUTCOME)) totals[k] += cell[k] || 0;
+      byModel[m.id].pass += cell.pass;
+      byModel[m.id].total += total;
       for (const n of cell.notes || []) notes.push([`${m.name}, ${f.title}, ${n.condition} arm: ${OUTCOME[n.outcome].toLowerCase()}. `, n.text]);
       return el('td', { class: cell.pass === total ? '' : 'flag' }, `${cell.pass} / ${total}`);
     })));
-  table.replaceChildren(el('caption', { text: 'Assignments that passed every hidden check, out of assignments run' }), el('thead', {}, head), el('tbody', {}, rows));
+  const foot = el('tr', {}, el('th', { scope: 'row', text: 'All tasks run' }),
+    models.map(m => el('td', { text: `${byModel[m.id].pass} / ${byModel[m.id].total}` })));
+  table.replaceChildren(el('caption', { text: 'Assignments that passed every hidden check, out of assignments run' }),
+    el('thead', {}, head), el('tbody', {}, rows), el('tfoot', {}, foot));
 
   const all = Object.values(totals).reduce((a, b) => a + b, 0);
   const summary = document.getElementById('results-summary');

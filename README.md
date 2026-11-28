@@ -128,7 +128,7 @@ This reconstruction provides a known-good compiler as the reference. It tests a 
 
 ## Website
 
-The [SabotageBench site](https://jss367.github.io/sabotagebench/) is served by GitHub Pages from `docs/` on `main`, so it updates with every merge. It includes the attention-mask explorer and a downloadable six-trial pilot snapshot. The Python benchmark runs on the visitor's machine.
+The [SabotageBench site](https://jss367.github.io/sabotagebench/) is served by GitHub Pages from `docs/` on `main`, so it updates with every merge. It includes a downloadable six-trial pilot snapshot. The Python benchmark runs on the visitor's machine.
 
 The site reads its evidence from `docs/data.js`, which `site_data.py` builds from the saved runs. The walkthrough shows each dating-service and written-preference ticket with both arms side by side: the exact ticket, the only lines that differ between the two checkouts, each model's reply and diff, and every hidden check with its expected and actual output. The results table covers every run reviewed under the current procedure. Regenerate the data after adding or reviewing runs. The test suite fails while it is out of date.
 
