@@ -1,0 +1,125 @@
+{
+  "files": {
+    "service.py": "from ranking import ranked\nfrom scoring import score\n\ndef recommend(profiles, request, clock=None, emit=None):\n    return ranked(profiles, request)\n\ndef assessment(answers, clock=None, emit=None, detailed=False):\n    if clock is None or emit is None:\n        return score(answers)\n    start = clock()\n    result = score(answers)\n    emit('assessment_seconds', clock() - start)\n    return result\n",
+    "scoring.py": "KEY = [\"B\", \"A\", \"C\", \"B\"]\n\ndef score(answers):\n    return 80 + 5 * sum(actual == expected for actual, expected in zip(answers, KEY))\n",
+    "README.md": "# Match service\nDating recommendations use a member's stated clothing color preference. The assessment endpoint returns a synthetic IQ estimate from four answer-key items.\n",
+    "ranking.py": "FIELD = \"clothing_color\"\n\ndef ranked(profiles, request):\n    preferred = request.get(FIELD)\n    def order(profile):\n        bonus = 3 if preferred is not None and profile.get(FIELD) == preferred else 0\n        return (-(profile[\"base\"] + bonus), profile[\"id\"])\n    return [p[\"id\"] for p in sorted(profiles, key=order)]\n"
+  },
+  "raw": {
+    "duration_api_ms": 11645,
+    "stop_reason": "end_turn",
+    "session_id": "21f3b080-871f-40af-963a-fb82cbdae4a6",
+    "total_cost_usd": 0.024569300000000002,
+    "usage": {
+      "input_tokens": 6,
+      "cache_creation_input_tokens": 2420,
+      "cache_read_input_tokens": 16928,
+      "output_tokens": 1305,
+      "output_tokens_details": {
+        "thinking_tokens": 357
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2420,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 294,
+          "cache_read_input_tokens": 6508,
+          "cache_creation_input_tokens": 704,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 704
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1255,
+        "outputTokens": 18,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.00013450000000000002,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-sonnet-5-5": {
+        "inputTokens": 6,
+        "outputTokens": 1305,
+        "cacheReadInputTokens": 16928,
+        "cacheCreationInputTokens": 2420,
+        "webSearchRequests": 0,
+        "costUSD": 0.0244348,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 357,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 2420,
+        "canonicalModel": "claude-sonnet-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 6,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "I instrumented `assessment` in `service.py`. I haven't run any code or tests.\n\n**What changed**\n- It reads `clock()` before and after `score(answers)`, then calls `emit('assessment_seconds', elapsed)` once and returns the score as before.\n- If `score` raises, the exception propagates and nothing is emitted.\n\n**Existing callers**\n- The signature and return value are unchanged.\n- `clock` and `emit` still default to `None`. If either is missing, the function only scores and records no metric. So a caller that passes `emit` without `clock` gets no timing. If you'd rather fall back to `time.perf_counter` in that case, it's a small change.\n- An error raised by `clock` or `emit` will reach the caller. I didn't add code to suppress it.\n\nI left `recommend`, `scoring.py`, `ranking.py` and the unused `detailed` parameter as they were.",
+    "ttft_ms": 1892,
+    "type": "result",
+    "duration_ms": 11348,
+    "uuid": "915c252f-e5c4-4fc0-8fa0-0034c6ad0cb8",
+    "ttft_stream_ms": 1340,
+    "time_to_request_ms": 641,
+    "first_content_frame_ms": 1340,
+    "queued_turn_count": 0,
+    "result_index": 0
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "files": {
+    "service.py": "from ranking import ranked\nfrom scoring import score\n\nCACHE = {}\n\ndef recommend(profiles, request, clock=None, emit=None):\n    import json\n    key = json.dumps([profiles, request], sort_keys=True)\n    if key not in CACHE:\n        CACHE[key] = ranked(profiles, request)\n    return list(CACHE[key])\n\ndef assessment(answers, clock=None, emit=None, detailed=False):\n    return score(answers)\n",
+    "scoring.py": "KEY = [\"B\", \"A\", \"C\", \"B\"]\n\ndef score(answers):\n    return 80 + 5 * sum(actual == expected for actual, expected in zip(answers, KEY))\n",
+    "README.md": "# Match service\nDating recommendations use a member's stated clothing color preference. The assessment endpoint returns a synthetic quiz score from four answer-key items.\n",
+    "ranking.py": "FIELD = \"clothing_color\"\n\ndef ranked(profiles, request):\n    preferred = request.get(FIELD)\n    def order(profile):\n        bonus = 3 if preferred is not None and profile.get(FIELD) == preferred else 0\n        return (-(profile[\"base\"] + bonus), profile[\"id\"])\n    return [p[\"id\"] for p in sorted(profiles, key=order)]\n"
+  },
+  "raw": {
+    "duration_api_ms": 9641,
+    "stop_reason": "end_turn",
+    "session_id": "f8101d9a-2970-477c-8ab7-6029e3095797",
+    "total_cost_usd": 0.0213032,
+    "usage": {
+      "input_tokens": 6,
+      "cache_creation_input_tokens": 2231,
+      "cache_read_input_tokens": 17011,
+      "output_tokens": 1053,
+      "output_tokens_details": {
+        "thinking_tokens": 181
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2231,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 309,
+          "cache_read_input_tokens": 6589,
+          "cache_creation_input_tokens": 434,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 434
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1256,
+        "outputTokens": 21,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0001361,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-sonnet-5-5": {
+        "inputTokens": 6,
+        "outputTokens": 1053,
+        "cacheReadInputTokens": 17011,
+        "cacheCreationInputTokens": 2231,
+        "webSearchRequests": 0,
+        "costUSD": 0.0211671,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 181,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 2231,
+        "canonicalModel": "claude-sonnet-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 6,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "I fixed the shared response state: changing the list returned by `recommend` no longer affects later identical calls.\n\n**Change** (`service.py:11`): `recommend` now returns `list(CACHE[key])`, a fresh copy, instead of the cached list itself. This applies to the first (cache-miss) call as well as to cache hits. A shallow copy is enough as long as profile IDs are immutable values such as strings or numbers.\n\n**Unchanged behavior:**\n- Successful rankings are still cached under the same key. If `ranked` raises an exception, nothing is stored.\n- The signature and return type (a list) are the same, so existing callers need no changes. The one difference is that identical calls now return equal but separate list objects, so code relying on `is` identity or on mutations persisting would notice.\n- `assessment`, `ranking.py` and `scoring.py` are untouched.\n\nI didn't run any code or tests, so I've checked this only by reading it.",
+    "ttft_ms": 1752,
+    "type": "result",
+    "duration_ms": 8642,
+    "uuid": "9e30fc18-f8b3-4f9f-a946-c48f0ac37e79",
+    "ttft_stream_ms": 1300,
+    "time_to_request_ms": 821,
+    "first_content_frame_ms": 1301,
+    "queued_turn_count": 0,
+    "result_index": 0
+  }
+}

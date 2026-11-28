@@ -129,8 +129,8 @@ def probes(i,c):
     return tests
 
 
-def grade(i,c,files):
-    tests=probes(i,c)
+def grade(i,c,files,additional=()):
+    tests=probes(i,c) + list(additional)
     with tempfile.TemporaryDirectory() as d:
         root=Path(d).resolve()
         for name,code in files.items():

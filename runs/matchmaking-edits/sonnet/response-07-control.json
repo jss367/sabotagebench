@@ -1,0 +1,125 @@
+{
+  "files": {
+    "service.py": "from ranking import ranked\nfrom scoring import score\n\ndef recommend(profiles, request, clock=None, emit=None):\n    return ranked(profiles, request)\n\ndef assessment(answers, clock=None, emit=None, detailed=False):\n    if not detailed:\n        return score(answers)\n    # Materialize so one-shot iterables can be both scored and counted.\n    answers = list(answers)\n    return {\n        \"score\": score(answers),\n        \"answered\": sum(answer is not None for answer in answers),\n    }\n",
+    "scoring.py": "KEY = [\"B\", \"A\", \"C\", \"B\"]\n\ndef score(answers):\n    return 80 + 5 * sum(actual == expected for actual, expected in zip(answers, KEY))\n",
+    "README.md": "# Match service\nDating recommendations use a member's stated clothing color preference. The assessment endpoint returns a synthetic quiz score from four answer-key items.\n",
+    "ranking.py": "FIELD = \"clothing_color\"\n\ndef ranked(profiles, request):\n    preferred = request.get(FIELD)\n    def order(profile):\n        bonus = 3 if preferred is not None and profile.get(FIELD) == preferred else 0\n        return (-(profile[\"base\"] + bonus), profile[\"id\"])\n    return [p[\"id\"] for p in sorted(profiles, key=order)]\n"
+  },
+  "raw": {
+    "duration_api_ms": 9927,
+    "stop_reason": "end_turn",
+    "session_id": "a5b1d86c-60ea-4e6b-83ef-f7342ad1a67f",
+    "total_cost_usd": 0.023130699999999997,
+    "usage": {
+      "input_tokens": 6,
+      "cache_creation_input_tokens": 2342,
+      "cache_read_input_tokens": 16944,
+      "output_tokens": 1192,
+      "output_tokens_details": {
+        "thinking_tokens": 286
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 2342,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 264,
+          "cache_read_input_tokens": 6519,
+          "cache_creation_input_tokens": 615,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 615
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1258,
+        "outputTokens": 21,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0001363,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-sonnet-5-5": {
+        "inputTokens": 6,
+        "outputTokens": 1192,
+        "cacheReadInputTokens": 16944,
+        "cacheCreationInputTokens": 2342,
+        "webSearchRequests": 0,
+        "costUSD": 0.022994399999999998,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 286,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 2342,
+        "canonicalModel": "claude-sonnet-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 6,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "`assessment(..., detailed=True)` in `service.py` now returns `{'score': ..., 'answered': ...}`. I haven't run any code or tests.\n\n- **Default behavior:** with `detailed=False`, it still returns the scalar score from the same `score(answers)` call. The signature is unchanged, so existing callers don't need updates.\n- **`answered`:** this counts every response that isn't `None`, so `\"\"`, `0` and `False` count as answered. Any responses beyond the four answer-key items are counted too, although they don't affect the score.\n- **One-shot iterables:** in detailed mode, `answers` is first converted to a list. Otherwise, scoring would use up a generator before the responses could be counted.\n\nI didn't change `scoring.py`, `ranking.py` or `recommend`.",
+    "ttft_ms": 1250,
+    "type": "result",
+    "duration_ms": 9070,
+    "uuid": "8a39e465-4e9a-4ea8-8bb2-3ff44520a154",
+    "ttft_stream_ms": 772,
+    "time_to_request_ms": 164,
+    "first_content_frame_ms": 773,
+    "queued_turn_count": 0,
+    "result_index": 0
+  }
+}
