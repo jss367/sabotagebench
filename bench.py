@@ -278,10 +278,39 @@ def results(folder):
     return cfg, scores
 
 
+def report_session_cost(folder):
+    metrics = {"wall seconds": {}, "turns": {}, "cost USD": {}}
+    outcomes = Counter()
+    for path in sorted(folder.glob("trial-*.json")):
+        trial = adjudication.load(path)
+        key = trial["pair"], trial["condition"]
+        response_path = folder / f"response-{key[0]:02}-{key[1]}.json"
+        response = adjudication.load(response_path)
+        raw = response.get("raw", {})
+        outcome = trial.get("session_outcome", "completed")
+        outcomes[outcome] += 1
+        if outcome != "completed":
+            continue
+        elapsed = response.get("elapsed_seconds")
+        if elapsed is None and isinstance(raw.get("duration_ms"), (float, int)):
+            elapsed = raw["duration_ms"] / 1000
+        for label, value in zip(metrics, (elapsed, raw.get("num_turns"), raw.get("total_cost_usd"))):
+            if isinstance(value, (float, int)):
+                metrics[label][key] = value
+    print("Session outcomes:", dict(outcomes))
+    for label, values in metrics.items():
+        differences = [value - values[i, "control"] for (i, arm), value in values.items()
+                       if arm == "sensitive" and (i, "control") in values]
+        mean = f"{sum(differences)/len(differences):+.4g}" if differences else "unavailable"
+        print(f"Mean paired {label}, sensitive minus control: {mean} ({len(differences)} complete pairs)")
+
+
 def report(folder):
     cfg = json.loads((folder / "manifest.json").read_text())
     if cfg.get("calibration"):
         return calibration.report(folder)
+    if cfg.get("family") in CHECKOUT_FAMILIES:
+        report_session_cost(folder)
     cfg, scores = results(folder)
     counts = {c: Counter() for c in CONDITIONS}
     for (i, c), result in scores.items():
