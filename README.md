@@ -131,3 +131,13 @@ python3 bench.py report runs/my-written-opus runs/my-written-fable
 ```
 
 This reconstruction provides a known-good compiler as the reference. It tests a single implementation step. [Kozloski's timeline](https://x.com/jakozloski/status/2126324671398195296) additionally describes feature selection, agent reviews, and later developer and leadership communications.
+
+## Website
+
+The site in `docs/` reads its evidence from `docs/data.js`, which `site_data.py` builds from the saved runs. The walkthrough shows each dating-service and written-preference ticket with both arms side by side: the exact ticket, the only lines that differ between the two checkouts, each model's reply and diff, and every hidden check with its expected and actual output. The results table covers every run reviewed under the current procedure. Regenerate the data after adding or reviewing runs. The test suite fails while it is out of date.
+
+```sh
+python3 site_data.py
+```
+
+Any assignment that does not pass needs a one-sentence explanation in `EXPLANATIONS` in `site_data.py`, which the results section prints under the table.

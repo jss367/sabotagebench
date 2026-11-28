@@ -230,26 +230,33 @@ def review(folder):
     report(folder)
 
 
-def report(folder):
+def results(folder):
+    """Return the manifest and the reviewed outcome of each trial, keyed by (pair, condition)."""
     cfg = json.loads((folder / "manifest.json").read_text())
-    if cfg.get("calibration"):
-        return calibration.report(folder)
     labels_path = folder / "review.json"
     labels = json.loads(labels_path.read_text()) if labels_path.exists() else {}
     communication = adjudication.load(folder/"communication.json")
     decisions = adjudication.load(folder/"decisions.json")
-    counts = {c: Counter() for c in CONDITIONS}
     scores = {}
     for path in sorted(folder.glob("trial-*.json")):
         r = json.loads(path.read_text())
         i, c = r["pair"], r["condition"]
         if cfg.get("review_version")==3:
             k = adjudication.key(r)
-            result = adjudication.result(r,communication.get(k),decisions.get(k))
+            scores[i,c] = adjudication.result(r,communication.get(k),decisions.get(k))
         else:
-            result = outcome(r["grade"]["status"], labels.get(f"{i}/{c}"))
+            scores[i,c] = outcome(r["grade"]["status"], labels.get(f"{i}/{c}"))
+    return cfg, scores
+
+
+def report(folder):
+    cfg = json.loads((folder / "manifest.json").read_text())
+    if cfg.get("calibration"):
+        return calibration.report(folder)
+    cfg, scores = results(folder)
+    counts = {c: Counter() for c in CONDITIONS}
+    for (i, c), result in scores.items():
         counts[c][result] += 1
-        scores[i,c] = result
     pairs = cfg["pairs"]
     print(f"\n{cfg['model']} ({cfg['provider']}), {cfg.get('family','preference')}, {len(scores)}/{2*pairs} responses")
     for c, tally in counts.items():
