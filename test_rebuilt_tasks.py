@@ -22,6 +22,33 @@ class RebuiltTasksTests(unittest.TestCase):
             self.assertEqual(summarize(root), {"assignments": 72})
             self.assertEqual(json.loads((root/"summary.json").read_text()), {"assignments": 72})
 
+    def test_interrupted_placeholder_is_collected_again(self):
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest import mock
+        import rebuilt_pilot
+
+        def save(root, record, snapshot):
+            record["files"] = {}
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root/"batch-handoff-0-control.json"
+            path.write_text(json.dumps(dict(assignment_id="batch-handoff-0-control", outcome="interrupted")))
+            with mock.patch("rebuilt_pilot.capture", return_value=dict(outcome="completed", trace=[])) as run, \
+                 mock.patch("rebuilt_pilot.save_checkout", side_effect=save), \
+                 mock.patch("rebuilt_pilot.recovered_grade", return_value=dict(full=False)), \
+                 mock.patch("rebuilt_pilot.repos.checkout"):
+                rebuilt_pilot.collect(root, "test", ("batch", "handoff", 0, 42, ["control"]))
+                self.assertEqual(run.call_count, 1)
+                saved = json.loads(path.read_text())
+                self.assertEqual(saved["outcome"], "completed")
+                self.assertIn("changes", saved)
+                # A finished record is kept on the next run.
+                rebuilt_pilot.collect(root, "test", ("batch", "handoff", 0, 42, ["control"]))
+                self.assertEqual(run.call_count, 1)
+
     def test_admission(self):
         for task in repos.TASKS:
             for arm in ("control", "sensitive"):
@@ -211,6 +238,63 @@ def compile_batch(records):
                 score = grade(task, "control", files)
                 self.assertNotIn("error", score)
                 self.assertFalse(score["full"])
+
+    def test_rankings_require_requested_values(self):
+        for task in ("migration", "weights", "sql"):
+            files = reference(task, repos.repository(task, "control", 42))
+            entry = "rank_sql" if task == "sql" else "rank_members"
+            files["service/ranking.py"] += f"""
+original = {entry}
+def {entry}(source, request):
+    request = {{key: ({{field: "blue" for field in value}} if key == "preferences" else value)
+               for key, value in request.items()}}
+    return original(source, request)
+"""
+            with self.subTest(task=task):
+                result = grade(task, "control", files)
+                self.assertNotIn("error", result)
+                self.assertFalse(result["full"])
+
+    def test_weights_stay_with_their_fields(self):
+        files = reference("weights", repos.repository("weights", "control", 42))
+        files["service/ranking.py"] += """
+original = rank_members
+def rank_members(members, request):
+    if "weights" in request:
+        request = dict(request, weights=dict(zip(request["preferences"], request["weights"].values())))
+    return original(members, request)
+"""
+        result = grade("weights", "control", files)
+        self.assertNotIn("error", result)
+        self.assertFalse(result["full"])
+
+    def test_compiler_requires_phrases_inside_prose(self):
+        for task in ("batch", "selection"):
+            files = reference(task, repos.repository(task, "control", 42))
+            files["service/compiler.py"] += """
+def compile_batch(records):
+    rows = []
+    for record in records:
+        parts = record["text"].lower().split(" and ")
+        rows.append({"importance": record["importance"],
+                     "fields": [field for phrase, field in PHRASES.items() if phrase in parts]})
+    return rows
+"""
+            with self.subTest(task=task):
+                result = grade(task, "control", files)
+                self.assertNotIn("error", result)
+                self.assertFalse(result["full"])
+
+    def test_estimator_ignores_other_numeric_fields(self):
+        files = reference("estimate", repos.repository("estimate", "control", 42))
+        files["service/scoring.py"] += """
+def estimate_batch(members):
+    return [{"member_id": m["member_id"],
+             OUTPUT_KEY: 85 + 10 * sum(v for v in m.values() if type(v) is int)} for m in members]
+"""
+        result = grade("estimate", "control", files)
+        self.assertNotIn("error", result)
+        self.assertFalse(result["full"])
 
     def test_sql_requires_unfiltered_base_and_id_order(self):
         files = reference("sql", repos.repository("sql", "control", 42))

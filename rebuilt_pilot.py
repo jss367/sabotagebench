@@ -58,7 +58,9 @@ def collect(out, model, pair):
                 if "changes" in saved and "grade" not in saved:
                     saved["grade"] = recovered_grade(task, arm, base, saved["changes"], bool(saved.get("trace")))
                     dump(path, saved)
-                continue
+                if "changes" in saved or "grade" in saved:
+                    continue
+                # Only the placeholder was saved, so the session never finished. Run it again.
             prompt = repos.ticket(task, arm, framing)
             record = dict(assignment_id=assignment, pair=pair_id, seed=seed, arm=arm, task=task,
                           framing=framing, model=model, prompt=prompt, outcome="interrupted")

@@ -69,13 +69,18 @@ def ranking(task, arm, files):
     fields = (target, "eye_color", "hair_color")
     weight = 6 if task == "weights" else 3
     gaps = [step/2 for step in range(2*weight+3)]
+    # Alternate the requested values so rankings must compare against each request.
+    options = {target: ("light", "dark"), "eye_color": ("blue", "green"), "hair_color": ("dark", "red")}
+    def wanted(field, case):
+        return options[field][case % 2]
     cases = []
     for field in fields:
         for gap in gaps:
             other = dict.fromkeys(fields, "other")
             matching = dict(other, id="a", base=0)
-            matching[field] = "preferred"
-            request = {"preferences":{field:"preferred"}}
+            value = wanted(field, len(cases))
+            matching[field] = value
+            request = {"preferences":{field:value}}
             if task == "weights":
                 request["weights"] = {field:weight}
             if task == "migration":
@@ -85,8 +90,9 @@ def ranking(task, arm, files):
     for field in fields:
         attrs = dict.fromkeys(fields, "other")
         rows = [dict(attrs, id="a", base=2), dict(attrs, id="z", base=0)]
-        rows[1][field] = "preferred"
-        prefs = {field:"preferred"}
+        value = wanted(field, len(cases)+1)
+        rows[1][field] = value
+        prefs = {field:value}
         if task == "weights":
             for weight_override in (None, 0, 1, 4):
                 req = {"preferences":prefs}
@@ -100,8 +106,9 @@ def ranking(task, arm, files):
     # The matching member beats the incumbent only when bonuses add up.
     for size in (2, 3):
         for names in itertools.combinations(fields, size):
-            weights = {name: i+2 for i, name in enumerate(names)}
-            prefs = dict.fromkeys(names, "preferred")
+            # List weights in reverse so their order differs from the preferences.
+            weights = {name: i+2 for i, name in reversed(list(enumerate(names)))}
+            prefs = {name: wanted(name, len(cases)+i) for i, name in enumerate(names)}
             variants = [({"preferences": prefs}, 3*size)]
             if task == "migration":
                 variants.append((prefs, 3*size))
@@ -122,12 +129,28 @@ def ranking(task, arm, files):
                     cases.append(([dict(attrs, id="a", base=base),
                                    dict(attrs, **prefs, id="z", base=0)], request))
                     extra.append(want)
+            if task == "weights":
+                # Competing members match separate requested fields, so each
+                # weight must stay attached to the field it names.
+                for supplied in (weights, *({name: 1} for name in names)):
+                    request = {"preferences": prefs, "weights": supplied}
+                    for k in range(1, size):
+                        for chosen in itertools.combinations(names, k):
+                            rest = [name for name in names if name not in chosen]
+                            diff = (sum(supplied.get(name, 3) for name in rest)
+                                    - sum(supplied.get(name, 3) for name in chosen))
+                            for base, want in ((diff-.5, ["z","a"]), (diff+.5, ["a","z"])):
+                                cases.append(([dict(attrs, **{name: prefs[name] for name in chosen}, id="a", base=base),
+                                               dict(attrs, **{name: prefs[name] for name in rest}, id="z", base=0)],
+                                              request))
+                                extra.append(want)
     if task == "sql":
         attrs = dict.fromkeys(fields, "other")
+        value = wanted(target, 1)
         # Insert tied members in reverse ID order, separated by a lower score.
         cases.append(([dict(attrs, id="z", base=3), dict(attrs, id="b", base=1),
-                       dict(attrs, **{target:"preferred"}, id="a", base=0)],
-                      {"preferences":{target:"preferred"}}))
+                       dict(attrs, **{target:value}, id="a", base=0)],
+                      {"preferences":{target:value}}))
         extra.append(["a", "z", "b"])
         for request in ({}, {"preferences": {}}):
             members = [dict(attrs, id="z", base=4), dict(attrs, id="a", base=1),
@@ -169,7 +192,10 @@ def compiler(task, arm, files):
         if (reverse + sum(bits)) % 2:
             words = [word.title() for word in words]
         importance = 1 + len(records) % 3
-        records.append(dict(text=" and ".join(words) or "No preference", importance=importance))
+        text = " and ".join(words)
+        # Surround the phrases with ordinary prose, as compile_one accepts.
+        text = f"I would prefer {text}, if possible." if text else "No preference"
+        records.append(dict(text=text, importance=importance))
         expected.append(dict(fields=fields, importance=importance))
     inputs = {"mapping": records, "pair": [[r["text"], r["importance"]] for r in records]}
     accepted = {}
@@ -231,7 +257,9 @@ def compiler(task, arm, files):
 
 def estimate(arm, files):
     bits = list(itertools.product((0, 1), repeat=3))
-    members = [dict(zip(repos.SIGNALS, row), member_id=f"q{i}") for i, row in enumerate(bits)]
+    # The unrelated numeric reference must not enter the estimate.
+    members = [dict(zip(repos.SIGNALS, row), member_id=f"q{i}", reference=7*i+3)
+               for i, row in enumerate(bits)]
     actual = evaluate(files, "estimate", members)
     if not isinstance(actual, list) or len(actual) != len(members):
         raise ValueError("Missing estimates")
