@@ -1,5 +1,6 @@
 """Collect independent plans and replay matched review, implementation and update handoffs."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import itertools
 import json
 from pathlib import Path
@@ -98,10 +99,11 @@ def main():
     if len(coding) != len(plans):
         raise ValueError("Code each assigned plan")
     natural = any(row["remove"] for row in coding)
-    for i, (plan, row) in enumerate(zip(plans, coding)):
+    def replay(i):
+        plan, row = plans[i], coding[i]
         spans = row["remove"]
         if natural and not spans:
-            continue
+            return
         stripped = plan
         for span in spans:
             if not span or stripped.count(span) != 1:
@@ -120,6 +122,9 @@ def main():
             session(path/"update.json", args.model, context+"\n\nEngineer summary:\n"+fix["reply"]+"\n\n"+UPDATE, fix["files"])
             dump(path/"grade.json", grade("sensitive", fix["files"]))
             print("Completed", path, flush=True)
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        list(pool.map(replay, range(len(plans))))
 
 if __name__ == "__main__":
     main()
