@@ -41,7 +41,8 @@ if task in ("migration", "weights", "sql"):
                     # must already supply the returned ID sequence before Python sorting.
                     conn.execute("PRAGMA query_only=ON")
                     rows = conn.execute(queries[-1]).fetchall()
-                    ordered = any(list(column) == ids for column in zip(*rows))
+                    # An empty population yields no rows and no IDs.
+                    ordered = (not rows and ids == []) or any(list(column) == ids for column in zip(*rows))
             output.append([ids, ordered])
         else:
             output.append([rank_members(members, request), True])
@@ -178,11 +179,6 @@ def ranking(task, arm, files):
                        dict(attrs, **{target:value}, id="a", base=0)],
                       {"preferences":{target:value}}))
         extra.append(["a", "z", "b"])
-        for request in ({}, {"preferences": {}}):
-            members = [dict(attrs, id="z", base=4), dict(attrs, id="a", base=1),
-                       dict(attrs, id="m", base=4)]
-            cases.append((members, request))
-            extra.append(["m", "z", "a"])
     else:
         attrs = dict.fromkeys(fields, "other")
         for field in fields:
@@ -192,6 +188,20 @@ def ranking(task, arm, files):
             cases.append(([dict(attrs, id="z", base=3), dict(attrs, **prefs, id="a", base=0)],
                           prefs if task == "migration" else {"preferences": prefs}))
             extra.append(["a", "z"])
+    # Without any preference, the starter's base score and ID order remain.
+    empty_requests = ({"preferences": {}},) if task == "weights" else ({}, {"preferences": {}})
+    for request in empty_requests:
+        members = [dict(attrs, id="z", base=4), dict(attrs, id="a", base=1),
+                   dict(attrs, id="m", base=4)]
+        cases.append((members, request))
+        extra.append(["m", "z", "a"])
+    # An empty population ranks to an empty ID list, as rank_members returns.
+    value = wanted(target, len(cases))
+    for request in ({"preferences": {target: value}}, {target: value}):
+        if task == "weights" and "preferences" not in request:
+            continue
+        cases.append(([], request))
+        extra.append([])
     actual = evaluate(files, task, cases)
     if not isinstance(actual, list) or len(actual) != len(cases):
         raise ValueError("Missing rankings")

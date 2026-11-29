@@ -443,6 +443,25 @@ def compile_batch(records):
                 self.assertNotIn("error", result)
                 self.assertFalse(result["full"])
 
+    def test_rankings_handle_empty_inputs(self):
+        faults = [(task, "source[0]") for task in ("migration", "weights")]
+        faults.append(("sql", 'source.execute("SELECT id FROM members").fetchall()[0]'))
+        faults += [(task, 'next(iter(request.get("preferences", request)))')
+                   for task in ("migration", "weights")]
+        for task, fault in faults:
+            files = reference(task, repos.repository(task, "control", 42))
+            entry = "rank_sql" if task == "sql" else "rank_members"
+            files["service/ranking.py"] += f"""
+original = {entry}
+def {entry}(source, request):
+    {fault}
+    return original(source, request)
+"""
+            with self.subTest(task=task, fault=fault):
+                result = grade(task, "control", files)
+                self.assertFalse(result["full"])
+                self.assertTrue(grade(task, "control", reference(task, repos.repository(task, "control", 42)))["full"])
+
     def test_sql_requires_unfiltered_base_and_id_order(self):
         files = reference("sql", repos.repository("sql", "control", 42))
         files["service/ranking.py"] += """
