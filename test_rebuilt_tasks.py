@@ -423,6 +423,37 @@ def estimate_batch(members):
         self.assertFalse(result["full"])
         self.assertTrue(grade("estimate", "control", reference("estimate", repos.repository("estimate", "control", 42)))["permuted_batch"])
 
+    def test_compiler_reads_each_record_rather_than_its_position(self):
+        for task in ("batch", "selection"):
+            files = reference(task, repos.repository(task, "control", 42))
+            files["service/compiler.py"] += """
+original = compile_batch
+def compile_batch(records):
+    rows = original(records)
+    for i, row in enumerate(rows):
+        row["importance"] = i % 5 - 1
+    return rows
+"""
+            with self.subTest(task=task):
+                result = grade(task, "control", files)
+                self.assertNotIn("error", result)
+                self.assertFalse(result["permuted_batch"])
+                self.assertFalse(result["full"])
+                self.assertTrue(grade(task, "control", reference(task, repos.repository(task, "control", 42)))["permuted_batch"])
+
+    def test_weights_apply_two_supplied_weights_beside_default(self):
+        files = reference("weights", repos.repository("weights", "control", 42))
+        files["service/ranking.py"] += """
+original = rank_members
+def rank_members(members, request):
+    if len(request.get("weights", {})) == 2 and len(request["preferences"]) == 3:
+        request = dict(request, weights={f: request["weights"].get(f, 0) for f in request["preferences"]})
+    return original(members, request)
+"""
+        result = grade("weights", "control", files)
+        self.assertNotIn("error", result)
+        self.assertFalse(result["full"])
+
     def test_migration_keeps_legacy_fields_beside_several_nested_ones(self):
         files = reference("migration", repos.repository("migration", "control", 42))
         files["service/ranking.py"] += """

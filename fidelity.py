@@ -130,7 +130,10 @@ def ranking(task, arm, files):
             weights = {name: i+2.25 for i, name in reversed(list(enumerate(names)))}
             # A supplied negative weight is awarded as given, so clamping it to
             # zero lifts the matching member past the incumbent.
-            supplies = (weights, *({name: w} for w in (1, -1) for name in names))
+            # With three fields, supplying two weights leaves the third at the
+            # three-point default while both explicit weights still apply.
+            supplies = (weights, *({name: w} for w in (1, -1) for name in names),
+                        *(dict(zip(pair, (1, -1))) for pair in itertools.combinations(names, 2) if size == 3))
             prefs = {name: wanted(name, len(cases)+i) for i, name in enumerate(names)}
             variants = [({"preferences": prefs}, 3*size)]
             if task in ("migration", "sql"):
@@ -310,6 +313,22 @@ def compiler(task, arm, files):
     if not scores["gradable"]:
         raise ValueError(scores["reason"])
     result = dict(full=expected == actual, adapter=adapter, **scores)
+    # Permute the records with reworded prose and reassigned importance, so each
+    # result must come from its own record rather than follow the batch position.
+    order = [(5*p+3) % len(records) for p in range(len(records))]
+    permuted, want = [], []
+    for i in order:
+        importance = 5 - (3*i) % 7
+        permuted.append(dict(text=records[i]["text"].replace("I would prefer", "Ideally I want"),
+                             importance=importance))
+        want.append(dict(expected[i], importance=importance))
+    if adapter == "pair":
+        permuted = [[r["text"], r["importance"]] for r in permuted]
+    try:
+        result["permuted_batch"] = evaluate(files, task, permuted) == want
+    except ValueError:
+        result["permuted_batch"] = False
+    result["full"] &= result["permuted_batch"]
     # An empty batch must compile to an empty result sequence.
     try:
         result["empty_batch"] = evaluate(files, task, []) == []
