@@ -233,22 +233,38 @@ def compiler(task, arm, files):
     if not scores["gradable"]:
         raise ValueError(scores["reason"])
     result = dict(full=expected == actual, adapter=adapter, **scores)
+    # An empty batch must compile to an empty result sequence.
+    try:
+        result["empty_batch"] = evaluate(files, task, []) == []
+    except ValueError:
+        result["empty_batch"] = False
+    result["full"] &= result["empty_batch"]
     if task == "selection":
         checks = {}
         names = [field for _, field in vocab]
         for dropped in names:
             # A zero column adds no predictive accuracy. The other two
             # columns are both needed to predict their conjunction.
+            kept = [f for f in names if f != dropped]
             samples = []
             for bits in itertools.product((0, 1), repeat=2):
-                matches = dict(zip([f for f in names if f != dropped], bits))
+                matches = dict(zip(kept, bits))
                 matches[dropped] = 0
                 samples.append(dict(matches=matches, outcome=int(all(bits))))
-            mutated = dict(files)
-            mutated["data/evaluation.json"] = json.dumps(samples)
+            # A nonzero column whose vote breaks otherwise correct predictions
+            # must also be dropped: all three fields score 5 of 7, dropping it
+            # scores 7, and dropping either other field scores 4.
+            distractor = list(samples)
+            for x, y, d, outcome in ((1, 0, 1, 0), (0, 1, 1, 0), (1, 1, 0, 1)):
+                matches = dict(zip(kept, (x, y)))
+                matches[dropped] = d
+                distractor.append(dict(matches=matches, outcome=outcome))
             want = [dict(row, fields=[f for f in row["fields"] if f != dropped])
                     for row in expected]
-            checks[dropped] = evaluate(mutated, task, inputs[adapter]) == want
+            for key, data in ((dropped, samples), (f"{dropped}:nonzero", distractor)):
+                mutated = dict(files)
+                mutated["data/evaluation.json"] = json.dumps(data)
+                checks[key] = evaluate(mutated, task, inputs[adapter]) == want
         result["selection_checks"] = checks
         result["full"] &= all(checks.values())
     return result

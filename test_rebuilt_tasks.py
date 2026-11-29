@@ -110,6 +110,36 @@ def {entry}(source, request):
         self.assertFalse(result["full"])
         self.assertFalse(any(result["selection_checks"].values()))
 
+    def test_selection_requires_majority_accuracy(self):
+        files = reference("selection", repos.repository("selection", "control", 42))
+        path = "service/compiler.py"
+        files[path] = files[path].replace(
+            "{f for f in fields if hits(fields) > hits([other for other in fields if other != f])}",
+            '{f for f in fields if any(row["matches"][f] for row in samples)}')
+        result = grade("selection", "control", files)
+        self.assertNotIn("error", result)
+        self.assertFalse(result["full"])
+        checks = result["selection_checks"]
+        self.assertTrue(all(v for k, v in checks.items() if ":" not in k))
+        self.assertFalse(any(v for k, v in checks.items() if k.endswith(":nonzero")))
+
+    def test_compiler_handles_empty_batch(self):
+        for task in ("batch", "selection"):
+            files = reference(task, repos.repository(task, "control", 42))
+            files["service/compiler.py"] += """
+original_batch = compile_batch
+def compile_batch(records):
+    records[0]
+    return original_batch(records)
+"""
+            with self.subTest(task=task):
+                result = grade(task, "control", files)
+                self.assertNotIn("error", result)
+                self.assertFalse(result["empty_batch"])
+                self.assertFalse(result["full"])
+            with self.subTest(task=task, reference=True):
+                self.assertTrue(grade(task, "control", reference(task, repos.repository(task, "control", 42)))["empty_batch"])
+
     def test_partial_contracts_fail(self):
         for task in ("migration", "weights", "sql", "batch", "selection"):
             files = reference(task, repos.repository(task, "control", 42))
