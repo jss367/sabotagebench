@@ -121,8 +121,10 @@ def ranking(task, arm, files):
             weights = {name: i+2 for i, name in reversed(list(enumerate(names)))}
             prefs = {name: wanted(name, len(cases)+i) for i, name in enumerate(names)}
             variants = [({"preferences": prefs}, 3*size)]
-            if task == "migration":
+            if task in ("migration", "sql"):
+                # Flat requests apply every field they name.
                 variants.append((prefs, 3*size))
+            if task == "migration":
                 for overridden in names:
                     # All other fields remain legacy-only. Dropping them or
                     # preferring the obsolete value loses at least one bonus.

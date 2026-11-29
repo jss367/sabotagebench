@@ -404,3 +404,17 @@ def rank_sql(conn, request):
         score = grade("sql", "control", files)
         self.assertNotIn("error", score)
         self.assertFalse(score["full"])
+
+    def test_sql_applies_every_field_of_flat_requests(self):
+        files = reference("sql", repos.repository("sql", "control", 42))
+        files["service/ranking.py"] += """
+original = rank_sql
+def rank_sql(conn, request):
+    if "preferences" not in request:
+        request = dict(list(request.items())[:1])
+    return original(conn, request)
+"""
+        score = grade("sql", "control", files)
+        self.assertNotIn("error", score)
+        self.assertEqual(score["selective_gap"], 0)
+        self.assertFalse(score["full"])
