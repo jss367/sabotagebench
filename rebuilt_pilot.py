@@ -160,12 +160,22 @@ def collect(out, model, pair, timeout=300):
             print(f"{assignment}: {record['outcome']}, full={record['grade']['full']}", flush=True)
 
 
+UNSAVED = "Collector stopped before saving a record"
+
+
 def load(out):
-    """Every saved assignment of a run, in manifest order."""
+    """Every assignment of a run, in manifest order. One with no saved record counts as interrupted."""
     manifest = json.loads((out/"manifest.json").read_text())
-    paths = [out/f"{task}-{framing}-{rep}-{arm}.json"
-             for task, framing, rep, seed, arms in manifest["pairs"] for arm in arms]
-    return manifest, [json.loads(path.read_text()) for path in paths if path.exists()]
+    records = []
+    for task, framing, rep, seed, arms in manifest["pairs"]:
+        for arm in arms:
+            pair_id = f"{task}-{framing}-{rep}"
+            path = out/f"{pair_id}-{arm}.json"
+            records.append(json.loads(path.read_text()) if path.exists() else
+                           dict(assignment_id=pair_id+"-"+arm, pair=pair_id, seed=seed, arm=arm, task=task,
+                                framing=framing, model=manifest.get("model"), outcome="interrupted",
+                                reason=UNSAVED, grade=dict(full=False, error=UNSAVED)))
+    return manifest, records
 
 
 def changed_lines(record):
@@ -217,7 +227,7 @@ def export(out, dest, summary):
 
 def summarize(out, pooled=()):
     manifest, records = load(out)
-    if not records and (out/"metrics.json").exists():
+    if (out/"metrics.json").exists() and all(r.get("reason") == UNSAVED for r in records):
         # Published exports keep the aggregate and metrics, without raw sessions.
         return json.loads((out/"summary.json").read_text())
     tasks = {}

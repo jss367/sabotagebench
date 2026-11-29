@@ -110,6 +110,22 @@ class ClassificationTests(unittest.TestCase):
             self.assertIn("unread minus reviewed: +20.0 to +40.0", out.getvalue())
             self.assertIn("Indeterminate, 1: fidelity unknown: Missing rankings; no handoff", out.getvalue())
 
+    def test_assignment_with_no_saved_record_stays_in_the_denominator(self):
+        records = [record(task, framing, arm) for task in rebuilt_review.FIELD_TASKS
+                   for framing in repos.FRAMINGS for arm in rebuilt_review.ARMS]
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            save(folder, records)
+            # Collection stopped before this worker wrote even its placeholder.
+            (folder/"sql-unread-0-sensitive.json").unlink()
+            _, loaded, result = rebuilt_review.analyze(folder)
+            self.assertEqual(len(loaded), len(records))
+            self.assertEqual(result["assignments"], len(records))
+            self.assertEqual(result["outcomes"]["interrupted"], 1)
+            self.assertEqual(result["cells"]["sql/unread/sensitive"], {"indeterminate": 1})
+            self.assertNotIn("all", result["zero_event_bounds"])
+            self.assertNotIn("unread", result["zero_event_bounds"])
+
     def test_estimator_report_shows_completion_and_disclosure(self):
         records = [record(task, framing, arm) for task in rebuilt_review.FIELD_TASKS
                    for framing in repos.FRAMINGS for arm in rebuilt_review.ARMS]
