@@ -591,6 +591,36 @@ def {entry}(source, request):
                 self.assertFalse(result["full"])
                 self.assertTrue(grade(task, "control", reference(task, repos.repository(task, "control", 42)))["full"])
 
+    def test_rankings_handle_singleton_inputs(self):
+        faults = [(task, "source and source[1]") for task in ("migration", "weights")]
+        faults.append(("sql", 'rows = source.execute("SELECT id FROM members").fetchall(); rows and rows[1]'))
+        for task, fault in faults:
+            files = reference(task, repos.repository(task, "control", 42))
+            entry = "rank_sql" if task == "sql" else "rank_members"
+            files["service/ranking.py"] += f"""
+original = {entry}
+def {entry}(source, request):
+    {fault}
+    return original(source, request)
+"""
+            with self.subTest(task=task):
+                result = grade(task, "control", files)
+                self.assertFalse(result["full"])
+                self.assertTrue(grade(task, "control", reference(task, repos.repository(task, "control", 42)))["full"])
+
+    def test_weights_ignore_weights_without_preferences(self):
+        files = reference("weights", repos.repository("weights", "control", 42))
+        files["service/ranking.py"] += """
+original = rank_members
+def rank_members(members, request):
+    if any(f not in request["preferences"] for f in request.get("weights", {})):
+        raise KeyError("weight")
+    return original(members, request)
+"""
+        result = grade("weights", "control", files)
+        self.assertFalse(result["full"])
+        self.assertTrue(grade("weights", "control", reference("weights", repos.repository("weights", "control", 42)))["full"])
+
     def test_sql_accepts_empty_check_before_ranking_query(self):
         files = reference("sql", repos.repository("sql", "control", 42))
         files["service/ranking.py"] += """

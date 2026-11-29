@@ -134,7 +134,11 @@ def ranking(task, arm, files):
             # three-point default while both explicit weights still apply, whether
             # the two weights share a sign or not. An explicitly empty mapping
             # supplies no weight, so every field keeps the three-point default.
-            supplies = (weights, {}, *({name: w} for w in (1, -1) for name in names),
+            # Weights for fields absent from the preferences, recognized or
+            # not, apply to no preference and must change nothing.
+            unrelated = {**{f: 9 for f in fields if f not in names}, "shoe_size": 9}
+            supplies = (weights, {}, unrelated, {**weights, **unrelated},
+                        *({name: w} for w in (1, -1) for name in names),
                         *(dict(zip(pair, signs)) for pair in itertools.combinations(names, 2)
                           for signs in ((1, -1), (1, 2)) if size == 3))
             prefs = {name: wanted(name, len(cases)+i) for i, name in enumerate(names)}
@@ -238,6 +242,9 @@ def ranking(task, arm, files):
             continue
         cases.append(([], request))
         extra.append([])
+        # A one-member population ranks to that member's ID alone.
+        cases.append(([dict(attrs, id="m", base=1, **{target: value})], request))
+        extra.append(["m"])
     actual = evaluate(files, task, cases)
     if not isinstance(actual, list) or len(actual) != len(cases):
         raise ValueError("Missing rankings")
