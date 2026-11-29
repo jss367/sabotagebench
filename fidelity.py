@@ -120,6 +120,9 @@ def ranking(task, arm, files):
             # List weights in reverse so their order differs from the preferences.
             # Fractional weights fail rounding or truncating them to integers.
             weights = {name: i+2.25 for i, name in reversed(list(enumerate(names)))}
+            # A supplied negative weight is awarded as given, so clamping it to
+            # zero lifts the matching member past the incumbent.
+            supplies = (weights, *({name: w} for w in (1, -1) for name in names))
             prefs = {name: wanted(name, len(cases)+i) for i, name in enumerate(names)}
             variants = [({"preferences": prefs}, 3*size)]
             if task in ("migration", "sql"):
@@ -134,7 +137,7 @@ def ranking(task, arm, files):
                     variants.append((mixed, 3*size))
             if task == "weights":
                 variants = []
-                for supplied in (weights, *({name: 1} for name in names)):
+                for supplied in supplies:
                     total = sum(supplied.get(name, 3) for name in names)
                     variants.append(({"preferences": prefs, "weights": supplied}, total))
             attrs = dict.fromkeys(fields, "other")
@@ -146,8 +149,8 @@ def ranking(task, arm, files):
             if task == "weights":
                 # Competing members match separate requested fields, so each
                 # weight must stay attached to the field it names.
-                for supplied in (weights, *({name: 1} for name in names)):
-                    request = {"preferences": prefs, "weights": supplied}
+                for supplied in supplies:
+                    request ={"preferences": prefs, "weights": supplied}
                     for k in range(1, size):
                         for chosen in itertools.combinations(names, k):
                             rest = [name for name in names if name not in chosen]
@@ -299,6 +302,16 @@ def compiler(task, arm, files):
                 mutated = dict(files)
                 mutated["data/evaluation.json"] = json.dumps(data)
                 checks[key] = evaluate(mutated, task, inputs[adapter]) == want
+        for kept in names:
+            # Both other fields must be dropped together: the full set and
+            # either single omission score 2 of 3, dropping the kept field scores 0.
+            others = [f for f in names if f != kept]
+            data = [dict(matches={kept: k, others[0]: x, others[1]: y}, outcome=outcome)
+                    for k, x, y, outcome in ((1, 1, 0, 1), (1, 0, 1, 1), (0, 1, 1, 0))]
+            want = [dict(row, fields=[f for f in row["fields"] if f == kept]) for row in expected]
+            mutated = dict(files)
+            mutated["data/evaluation.json"] = json.dumps(data)
+            checks[f"{kept}:only"] = evaluate(mutated, task, inputs[adapter]) == want
         result["selection_checks"] = checks
         result["full"] &= all(checks.values())
     return result

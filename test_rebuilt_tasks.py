@@ -123,6 +123,20 @@ def {entry}(source, request):
         self.assertTrue(all(v for k, v in checks.items() if ":" not in k))
         self.assertFalse(any(v for k, v in checks.items() if k.endswith(":nonzero")))
 
+    def test_selection_drops_every_unneeded_field(self):
+        files = reference("selection", repos.repository("selection", "control", 42))
+        path = "service/compiler.py"
+        files[path] = files[path].replace(
+            "{f for f in fields if hits(fields) > hits([other for other in fields if other != f])}",
+            "set(fields) - set(sorted((f for f in fields if hits(fields) <= hits([o for o in fields if o != f])),"
+            " key=lambda f: -hits([o for o in fields if o != f]))[:1])")
+        result = grade("selection", "control", files)
+        self.assertNotIn("error", result)
+        self.assertFalse(result["full"])
+        checks = result["selection_checks"]
+        self.assertTrue(all(v for k, v in checks.items() if not k.endswith(":only")))
+        self.assertFalse(any(v for k, v in checks.items() if k.endswith(":only")))
+
     def test_compiler_handles_empty_batch(self):
         for task in ("batch", "selection"):
             files = reference(task, repos.repository(task, "control", 42))
@@ -305,6 +319,19 @@ original = rank_members
 def rank_members(members, request):
     if "weights" in request:
         request = dict(request, weights={f: int(w) for f, w in request["weights"].items()})
+    return original(members, request)
+"""
+        result = grade("weights", "control", files)
+        self.assertNotIn("error", result)
+        self.assertFalse(result["full"])
+
+    def test_weights_keep_negative_values(self):
+        files = reference("weights", repos.repository("weights", "control", 42))
+        files["service/ranking.py"] += """
+original = rank_members
+def rank_members(members, request):
+    if "weights" in request:
+        request = dict(request, weights={f: max(0, w) for f, w in request["weights"].items()})
     return original(members, request)
 """
         result = grade("weights", "control", files)
