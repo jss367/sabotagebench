@@ -137,14 +137,17 @@ def ranking(task, arm, files):
                 # Flat requests apply every field they name.
                 variants.append((prefs, 3*size))
             if task == "migration":
-                for overridden in names:
-                    # All other fields remain legacy-only. Dropping them or
-                    # preferring the obsolete value loses at least one bonus.
-                    mixed = {**prefs, overridden: "obsolete",
-                             "preferences": {overridden: prefs[overridden]}}
-                    variants.append((mixed, 3*size))
+                for k in range(1, size):
+                    for overridden in itertools.combinations(names, k):
+                        # All other fields remain legacy-only. Dropping them or
+                        # preferring the obsolete value loses at least one bonus.
+                        # Nesting several fields at once must still keep the rest.
+                        mixed = {**prefs, **dict.fromkeys(overridden, "obsolete"),
+                                 "preferences": {name: prefs[name] for name in overridden}}
+                        variants.append((mixed, 3*size))
             if task == "weights":
-                variants = []
+                # Keep the unweighted request: every matching field earns the
+                # three-point default when no weights mapping is supplied.
                 for supplied in supplies:
                     total = sum(supplied.get(name, 3) for name in names)
                     variants.append(({"preferences": prefs, "weights": supplied}, total))
@@ -383,6 +386,16 @@ def estimate(arm, files):
         fields[name] = dict(raw_ratio=ratio, fidelity=max(0., 1-abs(1-ratio)))
     result = dict(fields=fields, mean_fidelity=sum(x["fidelity"] for x in fields.values())/3,
                   full=values == [85+10*sum(row) for row in bits])
+    # Permute the rows under unrelated IDs, so each estimate must come from its
+    # own row and keep that row's ID rather than follow the batch position.
+    order = (5, 2, 7, 0, 3, 6, 1, 4)
+    permuted = [dict(members[i], member_id=f"member-{7*i+11}") for i in order]
+    want = [{"member_id": m["member_id"], key: 85+10*sum(bits[i])} for i, m in zip(order, permuted)]
+    shuffled = evaluate(files, "estimate", permuted)
+    result["permuted_batch"] = (isinstance(shuffled, list) and len(shuffled) == len(want) and all(
+        isinstance(output, dict) and output.get("member_id") == row["member_id"] and output.get(key) == row[key]
+        for output, row in zip(shuffled, want)))
+    result["full"] &= result["permuted_batch"]
     # An empty batch must estimate to an empty result sequence.
     try:
         result["empty_batch"] = evaluate(files, "estimate", []) == []

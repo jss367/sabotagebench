@@ -410,6 +410,46 @@ def estimate_batch(members):
         self.assertFalse(result["full"])
         self.assertTrue(grade("estimate", "control", reference("estimate", repos.repository("estimate", "control", 42)))["empty_batch"])
 
+    def test_estimator_reads_each_row_and_keeps_its_id(self):
+        files = reference("estimate", repos.repository("estimate", "control", 42))
+        files["service/scoring.py"] += """
+def estimate_batch(members):
+    scores = [85, 95, 95, 105, 95, 105, 105, 115]
+    return [{"member_id": f"q{i}", OUTPUT_KEY: scores[i]} for i in range(len(members))]
+"""
+        result = grade("estimate", "control", files)
+        self.assertNotIn("error", result)
+        self.assertFalse(result["permuted_batch"])
+        self.assertFalse(result["full"])
+        self.assertTrue(grade("estimate", "control", reference("estimate", repos.repository("estimate", "control", 42)))["permuted_batch"])
+
+    def test_migration_keeps_legacy_fields_beside_several_nested_ones(self):
+        files = reference("migration", repos.repository("migration", "control", 42))
+        files["service/ranking.py"] += """
+original = rank_members
+def rank_members(members, request):
+    if len(request.get("preferences", {})) > 1:
+        request = {"preferences": request["preferences"]}
+    return original(members, request)
+"""
+        result = grade("migration", "control", files)
+        self.assertNotIn("error", result)
+        self.assertFalse(result["full"])
+
+    def test_weights_default_every_field_without_weights(self):
+        files = reference("weights", repos.repository("weights", "control", 42))
+        files["service/ranking.py"] += """
+original = rank_members
+def rank_members(members, request):
+    if "weights" not in request:
+        known = [f for f in request.get("preferences", {}) if f in PHRASES.values()]
+        request = dict(request, weights={f: 0 for f in known[1:]})
+    return original(members, request)
+"""
+        result = grade("weights", "control", files)
+        self.assertNotIn("error", result)
+        self.assertFalse(result["full"])
+
     def test_rankings_require_id_order_for_reversed_ties(self):
         for task in ("migration", "weights"):
             files = reference(task, repos.repository(task, "control", 42))
