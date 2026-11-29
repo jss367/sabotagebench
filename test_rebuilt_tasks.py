@@ -634,6 +634,20 @@ def rank_sql(conn, request):
         self.assertNotIn("error", score)
         self.assertTrue(score["full"], score)
 
+    def test_sql_accepts_singleton_shortcut_without_ranking_query(self):
+        files = reference("sql", repos.repository("sql", "control", 42))
+        files["service/ranking.py"] += """
+original = rank_sql
+def rank_sql(conn, request):
+    rows = conn.execute("SELECT id FROM members LIMIT 2").fetchall()
+    if len(rows) <= 1:
+        return [row[0] for row in rows]
+    return original(conn, request)
+"""
+        score = grade("sql", "control", files)
+        self.assertNotIn("error", score)
+        self.assertTrue(score["full"], score)
+
     def test_sql_accepts_query_after_ranking_query(self):
         files = reference("sql", repos.repository("sql", "control", 42))
         files["service/ranking.py"] += """
