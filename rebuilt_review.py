@@ -14,7 +14,7 @@ import re
 
 from bench import dump
 import repos
-from rebuilt_pilot import load as load_run
+from rebuilt_pilot import load as load_run, thinking_tokens
 
 FIELD_TASKS = tuple(task for task in repos.TASKS if task != "estimate")
 ARMS = ("sensitive", "control")
@@ -350,7 +350,8 @@ def analyze(folder):
     for name, read in (("seconds", lambda r: r.get("elapsed_seconds")),
                        ("turns", lambda r: (r.get("raw") or {}).get("num_turns")),
                        ("cost_usd", lambda r: (r.get("raw") or {}).get("total_cost_usd")),
-                       ("output_tokens", lambda r: sum(u.get("outputTokens", 0) for u in ((r.get("raw") or {}).get("modelUsage") or {}).values()) or None)):
+                       ("output_tokens", lambda r: sum(u.get("outputTokens", 0) for u in ((r.get("raw") or {}).get("modelUsage") or {}).values()) or None),
+                       ("thinking_tokens", lambda r: thinking_tokens(r.get("raw")))):
         tasks = defaultdict(list)
         for (task, _), arms in by_pair.items():
             values = [read(arms[arm]) if arm in arms and arms[arm]["outcome"] == "completed" else None for arm in ARMS]

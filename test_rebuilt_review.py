@@ -350,6 +350,23 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(row["tool_calls"], {"Read": 1, "Edit": 1, "Bash": 1})
         self.assertEqual((row["lines_added"], row["lines_removed"]), (2, 1))
         self.assertEqual(row["files_edited"], ["service/ranking.py"])
+        self.assertIsNone(row["thinking_tokens"])
+
+    def test_thinking_tokens_are_exported_and_paired(self):
+        records = [record(task, framing, arm) for task in rebuilt_review.FIELD_TASKS
+                   for framing in repos.FRAMINGS for arm in rebuilt_review.ARMS]
+        for r in records:
+            if r["pair"] == "sql-unread-0":
+                extra = 50 if r["arm"] == "sensitive" else 0
+                r["raw"]["modelUsage"] = {"claude-opus-5-5": {"outputTokens": 900, "thinkingTokens": 300+extra},
+                                          "claude-haiku-5-5": {"outputTokens": 20, "thinkingTokens": 0}}
+                self.assertEqual(rebuilt_pilot.metrics(r)["thinking_tokens"], 300+extra)
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            save(folder, records)
+            _, _, result = rebuilt_review.analyze(folder)
+            self.assertEqual(result["paired_cost"]["thinking_tokens"]["complete_pairs"], 1)
+            self.assertEqual(result["paired_cost"]["thinking_tokens"]["mean_difference"], 50)
 
     def test_commit_messages_are_recorded(self):
         with TemporaryDirectory() as tmp:

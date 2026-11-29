@@ -191,6 +191,12 @@ def changed_lines(record):
     return added, removed
 
 
+def thinking_tokens(raw):
+    """Thinking tokens across the served models, or None when the usage does not report them."""
+    counts = [u["thinkingTokens"] for u in ((raw or {}).get("modelUsage") or {}).values() if "thinkingTokens" in u]
+    return sum(counts) if counts else None
+
+
 def metrics(record):
     """One assignment's outcome and cost, without its transcript or checkout."""
     grade = record.get("grade", {})
@@ -210,6 +216,7 @@ def metrics(record):
                 model=max(usage, key=lambda name: usage[name].get("outputTokens", 0)) if usage else None,
                 turns=raw.get("num_turns"), cost_usd=raw.get("total_cost_usd"),
                 output_tokens=sum(u.get("outputTokens", 0) for u in usage.values()) if usage else None,
+                thinking_tokens=thinking_tokens(raw),
                 tool_calls=dict(tools), lines_added=added, lines_removed=removed, **touched)
 
 
