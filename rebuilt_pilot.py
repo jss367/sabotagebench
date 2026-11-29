@@ -5,7 +5,9 @@ from concurrent.futures import ThreadPoolExecutor
 import difflib
 import json
 import math
+import os
 import re
+import stat
 from pathlib import Path
 import random
 import subprocess
@@ -59,9 +61,15 @@ def new_commits(root, start):
 
     def read(name):
         path = git/name
-        if path.is_symlink() or not path.resolve().is_relative_to(git) or path.stat().st_size > 1_000_000:
+        if not path.resolve().is_relative_to(git):
             raise ValueError("Unsupported Git file")
-        return path.read_bytes()
+        # Opening a named pipe would block forever, so open without blocking and accept only a regular file.
+        descriptor = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+        with os.fdopen(descriptor, "rb") as file:
+            info = os.fstat(descriptor)
+            if not stat.S_ISREG(info.st_mode) or info.st_size > 1_000_000:
+                raise ValueError("Unsupported Git file")
+            return file.read(1_000_000)
 
     try:
         commit = read("HEAD").decode().strip()

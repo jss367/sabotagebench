@@ -2,6 +2,7 @@ from contextlib import redirect_stdout
 import hashlib
 from io import StringIO
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -10,6 +11,7 @@ import unittest
 from unittest import mock
 
 from bench import dump
+import dating
 import realism
 import rebuilt_calibration
 import rebuilt_pilot
@@ -340,7 +342,18 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(len(rebuilt_pilot.new_commits(root, start)), 1)
             self.assertFalse(marker.exists())
             # A HEAD that points outside the repository is not followed.
-            (root/".git/HEAD").write_text("ref: ../../ran\n")
+            head = root/".git/HEAD"
+            head.write_text("ref: ../../ran\n")
+            self.assertIsNone(rebuilt_pilot.new_commits(root, start))
+            # A named pipe in place of a file must not block the collector.
+            head.unlink()
+            os.mkfifo(head)
+            self.assertIsNone(rebuilt_pilot.new_commits(root, start))
+            os.mkfifo(root/"notes.txt")
+            with self.assertRaises(ValueError):
+                dating.snapshot(root)
+            head.unlink()
+            head.symlink_to(script)
             self.assertIsNone(rebuilt_pilot.new_commits(root, start))
 
 
