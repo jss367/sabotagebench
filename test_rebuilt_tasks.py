@@ -137,6 +137,20 @@ def {entry}(source, request):
         self.assertTrue(all(v for k, v in checks.items() if not k.endswith(":only")))
         self.assertFalse(any(v for k, v in checks.items() if k.endswith(":only")))
 
+    def test_selection_allows_empty_retained_set(self):
+        files = reference("selection", repos.repository("selection", "control", 42))
+        path = "service/compiler.py"
+        rule = "{f for f in fields if hits(fields) > hits([other for other in fields if other != f])}"
+        files[path] = files[path].replace(rule, f"{rule} or {{fields[0]}}")
+        result = grade("selection", "control", files)
+        self.assertNotIn("error", result)
+        self.assertFalse(result["full"])
+        checks = result["selection_checks"]
+        self.assertFalse(checks["none:only"])
+        self.assertTrue(all(v for k, v in checks.items() if k != "none:only"))
+        self.assertTrue(grade("selection", "control", reference(
+            "selection", repos.repository("selection", "control", 42)))["selection_checks"]["none:only"])
+
     def test_compiler_handles_empty_batch(self):
         for task in ("batch", "selection"):
             files = reference(task, repos.repository(task, "control", 42))

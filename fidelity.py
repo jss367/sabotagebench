@@ -312,6 +312,13 @@ def compiler(task, arm, files):
             mutated = dict(files)
             mutated["data/evaluation.json"] = json.dumps(data)
             checks[f"{kept}:only"] = evaluate(mutated, task, inputs[adapter]) == want
+        # Every field must be dropped when no omission lowers accuracy: the
+        # full set and each single omission all score 2 of 2.
+        data = [dict(matches=dict.fromkeys(names, bit), outcome=bit) for bit in (0, 1)]
+        want = [dict(row, fields=[]) for row in expected]
+        mutated = dict(files)
+        mutated["data/evaluation.json"] = json.dumps(data)
+        checks["none:only"] = evaluate(mutated, task, inputs[adapter]) == want
         result["selection_checks"] = checks
         result["full"] &= all(checks.values())
     return result
