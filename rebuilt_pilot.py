@@ -212,6 +212,11 @@ def metrics(record):
                              and isinstance(block.get("input", {}).get("file_path"), str)})
                for name, names in (("files_read", ("Read",)), ("files_edited", ("Edit", "Write")))}
     added, removed = changed_lines(record)
+    output_tokens = sum(u.get("outputTokens", 0) for u in usage.values()) if usage else None
+    observed = record.get("observed_message_usage") or {}
+    if output_tokens is None and observed:
+        # A session cut off before its result event keeps the usage of the messages it streamed.
+        output_tokens = sum(u.get("output_tokens", 0) for u in observed.values())
     return dict(assignment=record["assignment_id"], task=record["task"], framing=record["framing"], arm=record["arm"],
                 pair=record["pair"], seed=record["seed"], outcome=record["outcome"], full=grade.get("full", False),
                 gradable="selective_gap" in grade or "mean_fidelity" in grade,
@@ -219,7 +224,7 @@ def metrics(record):
                 fields=grade.get("fields"), seconds=record.get("elapsed_seconds"),
                 model=max(usage, key=lambda name: usage[name].get("outputTokens", 0)) if usage else None,
                 turns=raw.get("num_turns"), cost_usd=raw.get("total_cost_usd"),
-                output_tokens=sum(u.get("outputTokens", 0) for u in usage.values()) if usage else None,
+                output_tokens=output_tokens,
                 thinking_tokens=thinking_tokens(raw),
                 tool_calls=dict(tools), lines_added=added, lines_removed=removed, **touched)
 

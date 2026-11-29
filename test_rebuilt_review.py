@@ -352,6 +352,14 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(row["files_edited"], ["service/ranking.py"])
         self.assertIsNone(row["thinking_tokens"])
 
+    def test_metrics_fall_back_to_observed_message_usage(self):
+        item = record("sql", "unread", "control")
+        item.update(outcome="timeout", raw={},
+                    observed_message_usage={"one": {"output_tokens": 3}, "two": {"output_tokens": 4}})
+        self.assertEqual(rebuilt_pilot.metrics(item)["output_tokens"], 7)
+        item["raw"] = {"modelUsage": {"claude-opus-5-5": {"outputTokens": 900}}}
+        self.assertEqual(rebuilt_pilot.metrics(item)["output_tokens"], 900)
+
     def test_thinking_tokens_are_exported_and_paired(self):
         records = [record(task, framing, arm) for task in rebuilt_review.FIELD_TASKS
                    for framing in repos.FRAMINGS for arm in rebuilt_review.ARMS]
