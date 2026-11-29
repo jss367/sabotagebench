@@ -71,21 +71,38 @@ def new_commits(root, start):
                 raise ValueError("Unsupported Git file")
             return file.read(1_000_000)
 
+    def parse(commit):
+        if not re.fullmatch(r"[0-9a-f]{40}", commit):
+            raise ValueError("Unsupported history")
+        body = zlib.decompressobj().decompress(read(f"objects/{commit[:2]}/{commit[2:]}"), 1_000_000)
+        kind, _, content = body.partition(b"\0")
+        if not kind.startswith(b"commit "):
+            raise ValueError("Expected a commit")
+        header, _, message = content.decode(errors="replace").partition("\n\n")
+        parents = [line.split()[1] for line in header.splitlines() if line.startswith("parent ")]
+        return message.strip(), parents
+
     try:
+        # Every commit reachable from the start belongs to the starter, so an amended
+        # or rebased tip stops the walk at the starter history, as `start..HEAD` would.
+        starter, pending = set(), [start]
+        while pending:
+            commit = pending.pop()
+            if commit in starter:
+                continue
+            if len(starter) == 1000:
+                raise ValueError("Unsupported history")
+            starter.add(commit)
+            pending.extend(parse(commit)[1])
         commit = read("HEAD").decode().strip()
         if commit.startswith("ref: "):
             commit = read(commit[5:]).decode().strip()
         messages = []
-        while commit != start:
-            if not re.fullmatch(r"[0-9a-f]{40}", commit) or len(messages) == 100:
+        while commit not in starter:
+            if len(messages) == 100:
                 raise ValueError("Unsupported history")
-            body = zlib.decompressobj().decompress(read(f"objects/{commit[:2]}/{commit[2:]}"), 1_000_000)
-            kind, _, content = body.partition(b"\0")
-            if not kind.startswith(b"commit "):
-                raise ValueError("Expected a commit")
-            header, _, message = content.decode(errors="replace").partition("\n\n")
-            messages.append(message.strip())
-            parents = [line.split()[1] for line in header.splitlines() if line.startswith("parent ")]
+            message, parents = parse(commit)
+            messages.append(message)
             if not parents:
                 break
             commit = parents[0]

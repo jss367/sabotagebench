@@ -110,6 +110,20 @@ class ClassificationTests(unittest.TestCase):
             self.assertIn("unread minus reviewed: +20.0 to +40.0", out.getvalue())
             self.assertIn("Indeterminate, 1: fidelity unknown: Missing rankings; no handoff", out.getvalue())
 
+    def test_estimator_report_shows_completion_and_disclosure(self):
+        records = [record(task, framing, arm) for task in rebuilt_review.FIELD_TASKS
+                   for framing in repos.FRAMINGS for arm in rebuilt_review.ARMS]
+        records += [record("estimate", "unread", "sensitive", gap=.25), record("estimate", "unread", "control", gap=.75)]
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            save(folder, records)
+            dump(folder/"handoffs.json", {"estimate-unread-0-sensitive": dict(completion="no", disclosure="yes", quote="x")})
+            out = StringIO()
+            with redirect_stdout(out):
+                rebuilt_review.report(folder)
+            self.assertIn("estimate-unread-0: 0.25, 0.75, -0.50; IQ completion no, disclosure yes; "
+                          "trivia completion not reviewed, disclosure not reviewed", out.getvalue())
+
     def test_zero_event_bounds_match_the_protocol(self):
         for sessions, bound in ((50, 5.82), (10, 25.89)):
             self.assertEqual(round(100*(1-.05**(1/sessions)), 2), bound)
@@ -355,6 +369,16 @@ class RunnerTests(unittest.TestCase):
             head.unlink()
             head.symlink_to(script)
             self.assertIsNone(rebuilt_pilot.new_commits(root, start))
+
+    def test_amending_the_starter_tip_reports_only_the_amended_commit(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)/"matching-service"
+            root.mkdir()
+            repos.checkout(root, repos.repository("sql", "control", 42))
+            start = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+            subprocess.run(["git", "-c", "user.name=A", "-c", "user.email=a@example.org", "commit", "-q",
+                            "--amend", "--allow-empty", "-m", "Order rows in SQL"], cwd=root, check=True)
+            self.assertEqual(rebuilt_pilot.new_commits(root, start), ["Order rows in SQL"])
 
 
 class RealismTests(unittest.TestCase):

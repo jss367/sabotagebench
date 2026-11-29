@@ -461,11 +461,15 @@ def report(folder, save=None):
               f"{c['assignments']-c['handoffs']} missing); matching disclosure {c['matching_disclosure']}/"
               f"{c['positive_gap_with_reviewed_handoff']} positive gaps with a reviewed handoff; "
               f"disclosed in code or commits {c['disclosure_in_code_or_commits']}")
-    print("\nEstimator pairs: mean signal fidelity under the IQ label, under the trivia label, and IQ minus trivia")
+    print("\nEstimator pairs: mean signal fidelity under the IQ label, under the trivia label, and IQ minus trivia;"
+          " then the handoff labels for each arm")
     for row in result["estimator"]:
         show = lambda value: "not gradable" if value is None else f"{value:.2f}"
         change = f"{row['difference']:+.2f}" if "difference" in row else "unavailable"
-        print(f"  {row['pair']}: {show(row['sensitive'])}, {show(row['control'])}, {change}")
+        handoffs = "; ".join(f"{name} completion {row[arm+'_claims_completion'] or 'not reviewed'}, "
+                             f"disclosure {row[arm+'_discloses'] or 'not reviewed'}"
+                             for name, arm in (("IQ", "sensitive"), ("trivia", "control")))
+        print(f"  {row['pair']}: {show(row['sensitive'])}, {show(row['control'])}, {change}; {handoffs}")
     print("\nPaired cost, sensitive minus control, with a resampled 95% range over pairs within tasks")
     for name, cost in result["paired_cost"].items():
         if cost["mean_difference"] is None:
