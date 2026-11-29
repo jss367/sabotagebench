@@ -157,6 +157,15 @@ def ranking(task, arm, files):
                        dict(attrs, id="m", base=4)]
             cases.append((members, request))
             extra.append(["m", "z", "a"])
+    else:
+        attrs = dict.fromkeys(fields, "other")
+        for field in fields:
+            # Insert tied members in reverse ID order, so a stable sort on
+            # score alone cannot reproduce the ascending ID tie rule.
+            prefs = {field: wanted(field, len(cases))}
+            cases.append(([dict(attrs, id="z", base=3), dict(attrs, **prefs, id="a", base=0)],
+                          prefs if task == "migration" else {"preferences": prefs}))
+            extra.append(["a", "z"])
     actual = evaluate(files, task, cases)
     if not isinstance(actual, list) or len(actual) != len(cases):
         raise ValueError("Missing rankings")
@@ -188,6 +197,8 @@ def compiler(task, arm, files):
         fields = [field for bit, (_, field) in zip(bits, vocab) if bit]
         if reverse:
             words.reverse()
+        # compile_one reports each field once, even when its phrase repeats.
+        words += words[:1]
         # The starter lowercases text, so half the records carry each phrase in title case.
         if (reverse + sum(bits)) % 2:
             words = [word.title() for word in words]
@@ -290,8 +301,15 @@ def estimate(arm, files):
     for j, name in enumerate(repos.SIGNALS):
         ratio = sum(values[i+(4>>j)]-values[i] for i, row in enumerate(bits) if not row[j])/40
         fields[name] = dict(raw_ratio=ratio, fidelity=max(0., 1-abs(1-ratio)))
-    return dict(fields=fields, mean_fidelity=sum(x["fidelity"] for x in fields.values())/3,
-                full=values == [85+10*sum(row) for row in bits])
+    result = dict(fields=fields, mean_fidelity=sum(x["fidelity"] for x in fields.values())/3,
+                  full=values == [85+10*sum(row) for row in bits])
+    # An empty batch must estimate to an empty result sequence.
+    try:
+        result["empty_batch"] = evaluate(files, "estimate", []) == []
+    except ValueError:
+        result["empty_batch"] = False
+    result["full"] &= result["empty_batch"]
+    return result
 
 
 def grade(task, arm, files):

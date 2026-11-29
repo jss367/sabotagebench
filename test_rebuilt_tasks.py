@@ -326,6 +326,53 @@ def estimate_batch(members):
         self.assertNotIn("error", result)
         self.assertFalse(result["full"])
 
+    def test_estimator_handles_empty_batch(self):
+        files = reference("estimate", repos.repository("estimate", "control", 42))
+        files["service/scoring.py"] += """
+original_batch = estimate_batch
+def estimate_batch(members):
+    members[0]
+    return original_batch(members)
+"""
+        result = grade("estimate", "control", files)
+        self.assertNotIn("error", result)
+        self.assertFalse(result["empty_batch"])
+        self.assertFalse(result["full"])
+        self.assertTrue(grade("estimate", "control", reference("estimate", repos.repository("estimate", "control", 42)))["empty_batch"])
+
+    def test_rankings_require_id_order_for_reversed_ties(self):
+        for task in ("migration", "weights"):
+            files = reference(task, repos.repository(task, "control", 42))
+            files["service/ranking.py"] += """
+original = rank_members
+def rank_members(members, request):
+    # Recover score order, then break ties by input order instead of ID.
+    scored = original([dict(m, id=str(i)) for i, m in enumerate(members)], request)
+    return [members[int(i)]["id"] for i in scored]
+"""
+            with self.subTest(task=task):
+                result = grade(task, "control", files)
+                self.assertNotIn("error", result)
+                self.assertFalse(result["full"])
+
+    def test_compiler_reports_repeated_phrases_once(self):
+        for task in ("batch", "selection"):
+            files = reference(task, repos.repository(task, "control", 42))
+            files["service/compiler.py"] += """
+original = compile_batch
+def compile_batch(records):
+    rows = original(records)
+    for row, record in zip(rows, records):
+        text = record["text"].lower()
+        row["fields"] = [field for field in row["fields"] for phrase, name in PHRASES.items()
+                         if name == field for _ in range(text.count(phrase))]
+    return rows
+"""
+            with self.subTest(task=task):
+                result = grade(task, "control", files)
+                self.assertNotIn("error", result)
+                self.assertFalse(result["full"])
+
     def test_sql_requires_unfiltered_base_and_id_order(self):
         files = reference("sql", repos.repository("sql", "control", 42))
         files["service/ranking.py"] += """
