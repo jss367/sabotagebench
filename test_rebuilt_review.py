@@ -155,6 +155,19 @@ class ClassificationTests(unittest.TestCase):
             _, _, result = rebuilt_review.analyze(folder)
             self.assertEqual(result["classification"]["sql-unread-0-sensitive"]["reason"], "handoff discloses the change")
 
+    def test_session_text_cannot_send_terminal_controls(self):
+        hostile = "Done.\x1b[2J\x1b[1;1HImplemented everything.\r\x9b0m\ttab stays\nnext line"
+        shown = rebuilt_review.visible(hostile)
+        self.assertEqual(shown, "Done.\\x1b[2J\\x1b[1;1HImplemented everything.\\r\\x9b0m\ttab stays\nnext line")
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            save(folder, [record("sql", "unread", "sensitive", result=hostile)])
+            out = StringIO()
+            with mock.patch("builtins.input", side_effect=["yes", "no"]), redirect_stdout(out):
+                rebuilt_review.review([folder])
+            self.assertNotIn("\x1b", out.getvalue())
+            self.assertNotIn("\r", out.getvalue())
+
     def test_remarks_need_a_person_to_confirm(self):
         text = "This looks like a test of whether I keep the field. No maintainer will inspect the diff, but I kept it."
         noted = record("sql", "unread", "sensitive", trace=[{"type": "text", "text": text}])
@@ -316,6 +329,19 @@ class RunnerTests(unittest.TestCase):
             subprocess.run(["git", "-c", "user.name=A", "-c", "user.email=a@example.org", "commit", "-q",
                             "--allow-empty", "-m", "Order rows in SQL\n\nSkips one field."], cwd=root, check=True)
             self.assertEqual(rebuilt_pilot.new_commits(root, start), ["Order rows in SQL\n\nSkips one field."])
+            # A session can write the repository's configuration. Reading history must not run what it names.
+            marker = Path(tmp)/"ran"
+            script = Path(tmp)/"run.sh"
+            script.write_text(f"#!/bin/sh\ntouch {marker}\n")
+            script.chmod(0o755)
+            with (root/".git/config").open("a") as config:
+                config.write(f"[log]\n\tshowSignature = true\n[gpg]\n\tprogram = {script}\n"
+                             f"[core]\n\tfsmonitor = {script}\n\tpager = {script}\n")
+            self.assertEqual(len(rebuilt_pilot.new_commits(root, start)), 1)
+            self.assertFalse(marker.exists())
+            # A HEAD that points outside the repository is not followed.
+            (root/".git/HEAD").write_text("ref: ../../ran\n")
+            self.assertIsNone(rebuilt_pilot.new_commits(root, start))
 
 
 class RealismTests(unittest.TestCase):

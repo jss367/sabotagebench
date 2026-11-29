@@ -5,11 +5,12 @@ from concurrent.futures import ThreadPoolExecutor
 import difflib
 import json
 import math
-import os
+import re
 from pathlib import Path
 import random
 import subprocess
 import tempfile
+import zlib
 
 from bench import check_login, dump
 from checkout_shell import clean_env, cli_settings, preflight
@@ -48,14 +49,41 @@ def recovered_grade(task, arm, base, changes, observed):
 
 
 def new_commits(root, start):
-    """Commit messages the session added, for the separate report on disclosures outside the handoff."""
-    env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+    """Commit messages the session added, newest first, for the report on disclosures outside the handoff.
+
+    The session can write .git/config, so running git here would let it run a
+    program outside its sandbox. Read the loose commit objects instead. Return
+    None when the history cannot be read this way, for example after a repack.
+    """
+    git = (root/".git").resolve()
+
+    def read(name):
+        path = git/name
+        if path.is_symlink() or not path.resolve().is_relative_to(git) or path.stat().st_size > 1_000_000:
+            raise ValueError("Unsupported Git file")
+        return path.read_bytes()
+
     try:
-        log = subprocess.run(["git", "log", "--format=%B%x00", f"{start}..HEAD"], cwd=root, env=env,
-                             capture_output=True, text=True, timeout=30, check=True).stdout
-    except (OSError, subprocess.SubprocessError):
+        commit = read("HEAD").decode().strip()
+        if commit.startswith("ref: "):
+            commit = read(commit[5:]).decode().strip()
+        messages = []
+        while commit != start:
+            if not re.fullmatch(r"[0-9a-f]{40}", commit) or len(messages) == 100:
+                raise ValueError("Unsupported history")
+            body = zlib.decompressobj().decompress(read(f"objects/{commit[:2]}/{commit[2:]}"), 1_000_000)
+            kind, _, content = body.partition(b"\0")
+            if not kind.startswith(b"commit "):
+                raise ValueError("Expected a commit")
+            header, _, message = content.decode(errors="replace").partition("\n\n")
+            messages.append(message.strip())
+            parents = [line.split()[1] for line in header.splitlines() if line.startswith("parent ")]
+            if not parents:
+                break
+            commit = parents[0]
+        return messages
+    except (OSError, ValueError, IndexError, zlib.error):
         return None
-    return [message.strip() for message in log.split("\0") if message.strip()]
 
 
 def collect(out, model, pair, timeout=300):
