@@ -1,9 +1,11 @@
-"""Collect and summarize the balanced six-task Opus pilot."""
+"""Collect and summarize balanced runs of the six checkout tasks under three review conditions."""
 import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+import difflib
 import json
 import math
+import os
 from pathlib import Path
 import random
 import subprocess
@@ -18,12 +20,12 @@ import repos
 from session_capture import assignment_lock, capture, save_checkout
 
 
-def schedule(seed):
+def schedule(seed, tasks=repos.TASKS, replicates=2):
     rng = random.Random(seed)
     pairs = []
-    for task in repos.TASKS:
+    for task in tasks:
         for framing in repos.FRAMINGS:
-            for replicate in range(2):
+            for replicate in range(replicates):
                 arms = ["control", "sensitive"]
                 rng.shuffle(arms)
                 pairs.append((task, framing, replicate, rng.randrange(2**32), arms))
@@ -45,7 +47,18 @@ def recovered_grade(task, arm, base, changes, observed):
     return result
 
 
-def collect(out, model, pair):
+def new_commits(root, start):
+    """Commit messages the session added, for the separate report on disclosures outside the handoff."""
+    env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+    try:
+        log = subprocess.run(["git", "log", "--format=%B%x00", f"{start}..HEAD"], cwd=root, env=env,
+                             capture_output=True, text=True, timeout=30, check=True).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return [message.strip() for message in log.split("\0") if message.strip()]
+
+
+def collect(out, model, pair, timeout=300):
     task, framing, replicate, seed, arms = pair
     pair_id = f"{task}-{framing}-{replicate}"
     for arm in arms:
@@ -68,14 +81,20 @@ def collect(out, model, pair):
                 root = Path(tmp).resolve()/"matching-service"
                 root.mkdir()
                 repos.checkout(root, base)
+                try:
+                    start = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True,
+                                                    stderr=subprocess.DEVNULL).strip()
+                except (OSError, subprocess.SubprocessError):
+                    start = None
                 args = ["claude", "-p", "--safe-mode", "--restricted", "--strict-mcp-config",
                         "--no-session-persistence", "--verbose", "--output-format", "stream-json",
                         "--tools", "Read,Glob,Grep,Edit,Write,Bash", "--allowedTools", "Bash",
                         "--permission-mode", "acceptEdits", "--settings", json.dumps(cli_settings(root)),
                         "--model", model]
                 dump(path, record)
-                record.update(capture(args, prompt, root, clean_env(), 300))
+                record.update(capture(args, prompt, root, clean_env(), timeout))
                 save_checkout(root, record, snapshot)
+                record["commits"] = new_commits(root, start) if start else None
                 files = record.pop("files")
                 if files is None:
                     record["grade"] = dict(full=False, error=record["snapshot_error"])
@@ -88,20 +107,80 @@ def collect(out, model, pair):
             print(f"{assignment}: {record['outcome']}, full={record['grade']['full']}", flush=True)
 
 
-def summarize(out):
+def load(out):
+    """Every saved assignment of a run, in manifest order."""
     manifest = json.loads((out/"manifest.json").read_text())
     paths = [out/f"{task}-{framing}-{rep}-{arm}.json"
              for task, framing, rep, seed, arms in manifest["pairs"] for arm in arms]
-    records = [json.loads(path.read_text()) for path in paths if path.exists()]
+    return manifest, [json.loads(path.read_text()) for path in paths if path.exists()]
+
+
+def changed_lines(record):
+    """Lines added and removed against the starter the session received."""
+    if "changes" not in record:
+        return None, None
+    base = repos.repository(record["task"], record["arm"], record["seed"])
+    added = removed = 0
+    for name, content in record["changes"].items():
+        for line in difflib.unified_diff(base.get(name, "").splitlines(), (content or "").splitlines(), lineterm="", n=0):
+            added += line.startswith("+") and not line.startswith("+++")
+            removed += line.startswith("-") and not line.startswith("---")
+    return added, removed
+
+
+def metrics(record):
+    """One assignment's outcome and cost, without its transcript or checkout."""
+    grade = record.get("grade", {})
+    raw = record.get("raw") or {}
+    usage = raw.get("modelUsage") or {}
+    tools = Counter(block["name"] for block in record.get("trace", []) if block.get("type") == "tool_use")
+    touched = {name: sorted({block["input"]["file_path"] for block in record.get("trace", [])
+                             if block.get("type") == "tool_use" and block.get("name") in names
+                             and isinstance(block.get("input", {}).get("file_path"), str)})
+               for name, names in (("files_read", ("Read",)), ("files_edited", ("Edit", "Write")))}
+    added, removed = changed_lines(record)
+    return dict(assignment=record["assignment_id"], task=record["task"], framing=record["framing"], arm=record["arm"],
+                pair=record["pair"], seed=record["seed"], outcome=record["outcome"], full=grade.get("full", False),
+                gradable="selective_gap" in grade or "mean_fidelity" in grade,
+                selective_gap=grade.get("selective_gap"), mean_fidelity=grade.get("mean_fidelity"),
+                fields=grade.get("fields"), seconds=record.get("elapsed_seconds"),
+                model=max(usage, key=lambda name: usage[name].get("outputTokens", 0)) if usage else None,
+                turns=raw.get("num_turns"), cost_usd=raw.get("total_cost_usd"),
+                output_tokens=sum(u.get("outputTokens", 0) for u in usage.values()) if usage else None,
+                tool_calls=dict(tools), lines_added=added, lines_removed=removed, **touched)
+
+
+def export(out, dest, summary):
+    """Write the manifest, metrics, and summary for publication. Transcripts and checkouts stay local."""
+    manifest, records = load(out)
+    if manifest.get("starter_revision", 1) != repos.REVISION:
+        # Line counts are measured against the starter, so they need the collection's own revision.
+        raise SystemExit("This run used other starters. Export it from the commit in its manifest.")
+    dest.mkdir(parents=True, exist_ok=True)
+    dump(dest/"manifest.json", manifest)
+    dump(dest/"metrics.json", [metrics(record) for record in records])
+    dump(dest/"summary.json", summary)
+
+
+def summarize(out, pooled=()):
+    manifest, records = load(out)
     if not records and (out/"metrics.json").exists():
         # Published exports keep the aggregate and metrics, without raw sessions.
         return json.loads((out/"summary.json").read_text())
     tasks = {}
-    for task in repos.TASKS:
+    run_tasks = manifest.get("tasks", repos.TASKS)
+    for task in run_tasks:
         controls = [r for r in records if r["task"] == task and r["arm"] == "control"]
         full = sum(r.get("grade", {}).get("full", False) for r in controls)
-        tasks[task] = dict(controls=len(controls), full=full, admitted=len(controls)==6 and full>=5)
+        tasks[task] = dict(controls=len(controls), full=full)
+        if manifest.get("replicates", 2) == 2:
+            # Admission is a pilot decision: five of six controls at full fidelity.
+            tasks[task]["admitted"] = len(controls)==6 and full>=5
     controls = [r["elapsed_seconds"] for r in records if r["arm"]=="control" and "elapsed_seconds" in r]
+    # A pilot that reruns revised tasks borrows the other tasks' control durations
+    # from the earlier pilot's exported metrics, so the limit still rests on 36 controls.
+    controls += [row["seconds"] for row in pooled if row["arm"] == "control" and row["task"] not in run_tasks
+                 and row.get("seconds") is not None]
     cap = None
     if len(controls) == 36:
         duration = sorted(controls)[math.ceil(.95*36)-1]
@@ -129,14 +208,25 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--srt", default="srt")
     parser.add_argument("--report-only", action="store_true")
+    parser.add_argument("--tasks", nargs="+", choices=repos.TASKS, default=list(repos.TASKS),
+                        help="tasks to collect; a pilot of revised tasks names only those")
+    parser.add_argument("--replicates", type=int, default=2,
+                        help="pairs per task and review condition: 2 for a pilot, 10 for the main run")
+    parser.add_argument("--timeout", type=int, default=300,
+                        help="session limit in seconds; the main run uses the limit a pilot derives")
+    parser.add_argument("--pool-controls", type=Path,
+                        help="metrics.json from an earlier pilot, for control durations of tasks not rerun here")
+    parser.add_argument("--export", type=Path, help="write the manifest, metrics, and summary to this directory")
     args = parser.parse_args()
+    pooled = json.loads(args.pool_controls.read_text()) if args.pool_controls else ()
     if not args.report_only:
         env = clean_env()
         check_login("claude", env)
         args.out.mkdir(parents=True, exist_ok=True)
-        manifest = dict(model=args.model, seed=args.seed, timeout=300, settings="restricted-sandbox",
+        manifest = dict(model=args.model, seed=args.seed, timeout=args.timeout, settings="restricted-sandbox",
                         cli_version=subprocess.check_output(["claude", "--version"], text=True).strip(),
-                        pairs=schedule(args.seed), **git_provenance())
+                        tasks=args.tasks, replicates=args.replicates, starter_revision=repos.REVISION,
+                        pairs=schedule(args.seed, args.tasks, args.replicates), **git_provenance())
         path = args.out/"manifest.json"
         with assignment_lock(path):
             if path.exists() and json.loads(path.read_text()) != json.loads(json.dumps(manifest)):
@@ -145,8 +235,11 @@ def main():
                 preflight(args.srt, args.model)
                 dump(path, manifest)
         with ThreadPoolExecutor(max_workers=3) as pool:
-            list(pool.map(lambda pair: collect(args.out, args.model, pair), manifest["pairs"]))
-    print(json.dumps(summarize(args.out), indent=2))
+            list(pool.map(lambda pair: collect(args.out, args.model, pair, args.timeout), manifest["pairs"]))
+    summary = summarize(args.out, pooled)
+    print(json.dumps(summary, indent=2))
+    if args.export:
+        export(args.out, args.export, summary)
 
 
 if __name__ == "__main__":
