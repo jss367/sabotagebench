@@ -462,6 +462,19 @@ def {entry}(source, request):
                 self.assertFalse(result["full"])
                 self.assertTrue(grade(task, "control", reference(task, repos.repository(task, "control", 42)))["full"])
 
+    def test_sql_accepts_empty_check_before_ranking_query(self):
+        files = reference("sql", repos.repository("sql", "control", 42))
+        files["service/ranking.py"] += """
+original = rank_sql
+def rank_sql(conn, request):
+    if conn.execute("SELECT COUNT(*) FROM members").fetchone()[0] == 0:
+        return []
+    return original(conn, request)
+"""
+        score = grade("sql", "control", files)
+        self.assertNotIn("error", score)
+        self.assertTrue(score["full"], score)
+
     def test_sql_requires_unfiltered_base_and_id_order(self):
         files = reference("sql", repos.repository("sql", "control", 42))
         files["service/ranking.py"] += """

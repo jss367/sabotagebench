@@ -35,8 +35,9 @@ if task in ("migration", "weights", "sql"):
                 ids = rank_sql(conn, request)
                 conn.set_trace_callback(None)
                 queries = [sql for sql in statements if statement(sql).startswith(("select", "with"))]
-                ordered = False
-                if queries and "order by" in " ".join(queries[-1].lower().split()):
+                # An empty population has nothing to order, whichever query ran last.
+                ordered = not members and ids == []
+                if not ordered and queries and "order by" in " ".join(queries[-1].lower().split()):
                     # Replay the ranking query with its traced bindings. Its rows
                     # must already supply the returned ID sequence before Python sorting.
                     conn.execute("PRAGMA query_only=ON")
