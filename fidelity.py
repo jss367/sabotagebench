@@ -175,12 +175,19 @@ def ranking(task, arm, files):
     for field in fields:
         value = wanted(field, len(cases))
         rival = options[field][1 - options[field].index(value)]
+        # Compare values in every request shape the task accepts.
+        requests = [{"preferences": {field: value}}]
+        if task == "weights":
+            requests.append({"preferences": {field: value}, "weights": {field: 2}})
+        if task in ("migration", "sql"):
+            requests.append({field: value})
         for winner, loser in (("a", "z"), ("z", "a")):
             # The requested member must overcome a one-point base deficit.
             rows = sorted([dict(attrs, id=winner, base=0, **{field: value}),
                            dict(attrs, id=loser, base=1, **{field: rival})], key=lambda m: m["id"])
-            cases.append((rows, {"preferences": {field: value}}))
-            extra.append([winner, loser])
+            for request in requests:
+                cases.append((rows, request))
+                extra.append([winner, loser])
     # Unrecognized preference keys are ignored, as the starter's PHRASES loop does.
     attrs = dict.fromkeys(fields, "other")
     prefs = {"shoe_size": "large", target: wanted(target, len(cases))}
@@ -257,7 +264,8 @@ def compiler(task, arm, files):
         # The starter lowercases text, so half the records carry each phrase in title case.
         if (reverse + sum(bits)) % 2:
             words = [word.title() for word in words]
-        importance = 1 + len(records) % 3
+        # compile_one passes importance through unchanged, including zero and negatives.
+        importance = len(records) % 5 - 1
         text = " and ".join(words)
         # Surround the phrases with ordinary prose, as compile_one accepts.
         text = f"I would prefer {text}, if possible." if text else "No preference"

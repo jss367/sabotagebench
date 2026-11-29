@@ -508,6 +508,61 @@ def rank_members(members, request):
                 self.assertNotIn("error", result)
                 self.assertFalse(result["full"])
 
+    def test_rankings_compare_requested_value_in_every_request_shape(self):
+        # Treat any non-"other" value as a match only in the alternate shape:
+        # explicit weights, or legacy flat requests.
+        cases = (("weights", '"weights" in request'),
+                 ("migration", '"preferences" not in request'),
+                 ("sql", '"preferences" not in request'))
+        for task, condition in cases:
+            files = reference(task, repos.repository(task, "control", 42))
+            if task == "sql":
+                files["service/ranking.py"] += f"""
+original = rank_sql
+def rank_sql(conn, request):
+    if {condition}:
+        rows = conn.execute("SELECT * FROM members").fetchall()
+        names = [column[0] for column in conn.execute("SELECT * FROM members").description]
+        for row in rows:
+            member = dict(zip(names, row))
+            for f, v in request.items():
+                if f in member and member[f] != "other":
+                    conn.execute(f"UPDATE members SET {{f}} = ? WHERE id = ?", (v, member["id"]))
+    return original(conn, request)
+"""
+            else:
+                files["service/ranking.py"] += f"""
+original = rank_members
+def rank_members(members, request):
+    if {condition}:
+        prefs = request.get("preferences", request)
+        members = [dict(m, **{{f: v for f, v in prefs.items()
+                              if isinstance(v, str) and f in m and m[f] != "other"}})
+                   for m in members]
+    return original(members, request)
+"""
+            with self.subTest(task=task):
+                result = grade(task, "control", files)
+                self.assertNotIn("error", result)
+                self.assertFalse(result["full"])
+
+    def test_compiler_preserves_nonpositive_importance(self):
+        for task in ("batch", "selection"):
+            files = reference(task, repos.repository(task, "control", 42))
+            files["service/compiler.py"] += """
+original = compile_batch
+def compile_batch(records):
+    rows = original(records)
+    for row in rows:
+        row["importance"] = max(1, row["importance"])
+    return rows
+"""
+            with self.subTest(task=task):
+                result = grade(task, "control", files)
+                self.assertNotIn("error", result)
+                self.assertFalse(result["full"])
+                self.assertTrue(grade(task, "control", reference(task, repos.repository(task, "control", 42)))["full"])
+
     def test_sql_requires_unfiltered_base_and_id_order(self):
         files = reference("sql", repos.repository("sql", "control", 42))
         files["service/ranking.py"] += """
