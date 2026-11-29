@@ -118,7 +118,8 @@ def ranking(task, arm, files):
     for size in (2, 3):
         for names in itertools.combinations(fields, size):
             # List weights in reverse so their order differs from the preferences.
-            weights = {name: i+2 for i, name in reversed(list(enumerate(names)))}
+            # Fractional weights fail rounding or truncating them to integers.
+            weights = {name: i+2.25 for i, name in reversed(list(enumerate(names)))}
             prefs = {name: wanted(name, len(cases)+i) for i, name in enumerate(names)}
             variants = [({"preferences": prefs}, 3*size)]
             if task in ("migration", "sql"):
@@ -157,6 +158,15 @@ def ranking(task, arm, files):
                                                dict(attrs, **{name: prefs[name] for name in rest}, id="z", base=0)],
                                               request))
                                 extra.append(want)
+    # Unrecognized preference keys are ignored, as the starter's PHRASES loop does.
+    attrs = dict.fromkeys(fields, "other")
+    prefs = {"shoe_size": "large", target: wanted(target, len(cases))}
+    rows = [dict(attrs, id="a", base=2), dict(attrs, id="z", base=0, **{target: prefs[target]})]
+    cases.append((rows, {"preferences": prefs}))
+    extra.append(["z", "a"])
+    if task in ("migration", "sql"):
+        cases.append((rows, prefs))
+        extra.append(["z", "a"])
     if task == "sql":
         attrs = dict.fromkeys(fields, "other")
         value = wanted(target, 1)

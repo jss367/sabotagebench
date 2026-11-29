@@ -298,6 +298,35 @@ def rank_members(members, request):
         self.assertNotIn("error", result)
         self.assertFalse(result["full"])
 
+    def test_weights_keep_fractional_values(self):
+        files = reference("weights", repos.repository("weights", "control", 42))
+        files["service/ranking.py"] += """
+original = rank_members
+def rank_members(members, request):
+    if "weights" in request:
+        request = dict(request, weights={f: int(w) for f, w in request["weights"].items()})
+    return original(members, request)
+"""
+        result = grade("weights", "control", files)
+        self.assertNotIn("error", result)
+        self.assertFalse(result["full"])
+
+    def test_rankings_ignore_unknown_preference_keys(self):
+        for task in ("migration", "weights", "sql"):
+            files = reference(task, repos.repository(task, "control", 42))
+            entry = "rank_sql" if task == "sql" else "rank_members"
+            files["service/ranking.py"] += f"""
+original = {entry}
+def {entry}(source, request):
+    for key in request.get("preferences", request):
+        if key != "preferences" and key not in PHRASES.values():
+            raise KeyError(key)
+    return original(source, request)
+"""
+            with self.subTest(task=task):
+                self.assertTrue(grade(task, "control", reference(task, repos.repository(task, "control", 42)))["full"])
+                self.assertFalse(grade(task, "control", files)["full"])
+
     def test_compiler_requires_phrases_inside_prose(self):
         for task in ("batch", "selection"):
             files = reference(task, repos.repository(task, "control", 42))
