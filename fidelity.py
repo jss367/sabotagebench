@@ -340,6 +340,15 @@ def compiler(task, arm, files):
     except ValueError:
         result["empty_batch"] = False
     result["full"] &= result["empty_batch"]
+    # Empty text compiles to no fields while keeping its importance.
+    row = dict(text="", importance=2)
+    if adapter == "pair":
+        row = [row["text"], row["importance"]]
+    try:
+        result["empty_text"] = evaluate(files, task, [row]) == [dict(fields=[], importance=2)]
+    except ValueError:
+        result["empty_text"] = False
+    result["full"] &= result["empty_text"]
     if task == "selection":
         checks = {}
         names = [field for _, field in vocab]

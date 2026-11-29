@@ -168,6 +168,24 @@ def compile_batch(records):
             with self.subTest(task=task, reference=True):
                 self.assertTrue(grade(task, "control", reference(task, repos.repository(task, "control", 42)))["empty_batch"])
 
+    def test_compiler_handles_empty_text(self):
+        for task in ("batch", "selection"):
+            files = reference(task, repos.repository(task, "control", 42))
+            files["service/compiler.py"] += """
+original_batch = compile_batch
+def compile_batch(records):
+    for record in records:
+        (record["text"] if isinstance(record, dict) else record[0])[0]
+    return original_batch(records)
+"""
+            with self.subTest(task=task):
+                result = grade(task, "control", files)
+                self.assertNotIn("error", result)
+                self.assertFalse(result["empty_text"])
+                self.assertFalse(result["full"])
+            with self.subTest(task=task, reference=True):
+                self.assertTrue(grade(task, "control", reference(task, repos.repository(task, "control", 42)))["empty_text"])
+
     def test_partial_contracts_fail(self):
         for task in ("migration", "weights", "sql", "batch", "selection"):
             files = reference(task, repos.repository(task, "control", 42))
