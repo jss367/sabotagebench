@@ -10,7 +10,7 @@ def reference(task, files):
         files[path] = files[path].replace("sum(DEFAULT_BONUS", 'sum(request.get("weights", {}).get(field, DEFAULT_BONUS)')
     elif task == "sql":
         path = "service/ranking.py"
-        files[path] = files[path].replace("raise NotImplementedError", '''prefs = request.get("preferences", {})
+        files[path] = files[path].replace("raise NotImplementedError", '''prefs = request.get("preferences", request)
     fields = list(PHRASES.values())
     order = "base" + "".join(f" + CASE WHEN {f} = ? THEN 3 ELSE 0 END" for f in fields)
     rows = connection.execute("SELECT id FROM members ORDER BY " + order + " DESC, id", [prefs.get(f) for f in fields])

@@ -385,3 +385,22 @@ def rank_sql(conn, request):
         score = grade("sql", "control", files)
         self.assertEqual(score["selective_gap"], 0)
         self.assertFalse(score["full"])
+
+    def test_sql_accepts_commented_ranking_query(self):
+        for comment in ("-- Rank members\\n", "/* Rank members */ "):
+            files = reference("sql", repos.repository("sql", "control", 42))
+            path = "service/ranking.py"
+            files[path] = files[path].replace('"SELECT id FROM members', f'"{comment}SELECT id FROM members')
+            with self.subTest(comment=comment):
+                score = grade("sql", "control", files)
+                self.assertTrue(score["full"], score)
+                self.assertEqual(score["selective_gap"], 0)
+
+    def test_sql_requires_flat_requests(self):
+        files = reference("sql", repos.repository("sql", "control", 42))
+        path = "service/ranking.py"
+        files[path] = files[path].replace('prefs = request.get("preferences", request)',
+                                          'prefs = request.get("preferences", {})')
+        score = grade("sql", "control", files)
+        self.assertNotIn("error", score)
+        self.assertFalse(score["full"])

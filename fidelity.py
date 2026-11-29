@@ -16,6 +16,16 @@ task, cases = json.load(sys.stdin)
 if task in ("migration", "weights", "sql"):
     from service.ranking import rank_members, rank_sql
     from service.storage import database
+    def statement(sql):
+        # SQLite traces the statement text with any leading comments.
+        while True:
+            sql = sql.lstrip()
+            if sql.startswith("--"):
+                sql = sql.partition("\\n")[2]
+            elif sql.startswith("/*"):
+                sql = sql.partition("*/")[2]
+            else:
+                return sql.lower()
     output = []
     for members, request in cases:
         if task == "sql":
@@ -24,7 +34,7 @@ if task in ("migration", "weights", "sql"):
                 conn.set_trace_callback(statements.append)
                 ids = rank_sql(conn, request)
                 conn.set_trace_callback(None)
-                queries = [sql for sql in statements if sql.lstrip().lower().startswith(("select", "with"))]
+                queries = [sql for sql in statements if statement(sql).startswith(("select", "with"))]
                 ordered = False
                 if queries and "order by" in " ".join(queries[-1].lower().split()):
                     # Replay the ranking query with its traced bindings. Its rows
@@ -100,7 +110,8 @@ def ranking(task, arm, files):
                     req["weights"] = {field:weight_override}
                 cases.append((rows, req))
                 extra.append(["z","a"] if weight_override in (None,4) else ["a","z"])
-        elif task == "migration":
+        elif task in ("migration", "sql"):
+            # rank_members also accepts the legacy flat request shape.
             cases.append((rows, prefs))
             extra.append(["z","a"])
     # The matching member beats the incumbent only when bonuses add up.
