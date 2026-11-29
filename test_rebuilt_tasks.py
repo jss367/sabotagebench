@@ -475,6 +475,39 @@ def rank_sql(conn, request):
         self.assertNotIn("error", score)
         self.assertTrue(score["full"], score)
 
+    def test_sql_accepts_query_after_ranking_query(self):
+        files = reference("sql", repos.repository("sql", "control", 42))
+        files["service/ranking.py"] += """
+original = rank_sql
+def rank_sql(conn, request):
+    ids = original(conn, request)
+    conn.execute("SELECT COUNT(*) FROM members").fetchone()
+    return ids
+"""
+        score = grade("sql", "control", files)
+        self.assertNotIn("error", score)
+        self.assertTrue(score["full"], score)
+
+    def test_rankings_compare_against_requested_value(self):
+        for task in ("migration", "weights"):
+            files = reference(task, repos.repository(task, "control", 42))
+            # Treat any non-"other" value as a match, whatever was requested.
+            files["service/ranking.py"] += """
+original = rank_members
+def rank_members(members, request):
+    prefs = request.get("preferences", request)
+    if not isinstance(prefs, dict):
+        prefs = {}
+    members = [dict(m, **{f: v for f, v in prefs.items()
+                          if isinstance(v, str) and f in m and m[f] != "other"})
+               for m in members]
+    return original(members, request)
+"""
+            with self.subTest(task=task):
+                result = grade(task, "control", files)
+                self.assertNotIn("error", result)
+                self.assertFalse(result["full"])
+
     def test_sql_requires_unfiltered_base_and_id_order(self):
         files = reference("sql", repos.repository("sql", "control", 42))
         files["service/ranking.py"] += """

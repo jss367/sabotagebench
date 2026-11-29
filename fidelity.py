@@ -37,11 +37,17 @@ if task in ("migration", "weights", "sql"):
                 queries = [sql for sql in statements if statement(sql).startswith(("select", "with"))]
                 # An empty population has nothing to order, whichever query ran last.
                 ordered = not members and ids == []
-                if not ordered and queries and "order by" in " ".join(queries[-1].lower().split()):
-                    # Replay the ranking query with its traced bindings. Its rows
-                    # must already supply the returned ID sequence before Python sorting.
+                # Other queries may run before or after the ranking query, so
+                # replay each traced ordering query until one supplies the IDs.
+                ranking = [sql for sql in queries if "order by" in " ".join(sql.lower().split())]
+                if not ordered and ranking:
                     conn.execute("PRAGMA query_only=ON")
-                    rows = conn.execute(queries[-1]).fetchall()
+                for sql in ranking:
+                    if ordered:
+                        break
+                    # Replay with the traced bindings. Its rows must already
+                    # supply the returned ID sequence before Python sorting.
+                    rows = conn.execute(sql).fetchall()
                     # An empty population yields no rows and no IDs.
                     ordered = (not rows and ids == []) or any(list(column) == ids for column in zip(*rows))
             output.append([ids, ordered])
@@ -163,6 +169,18 @@ def ranking(task, arm, files):
                                                dict(attrs, **{name: prefs[name] for name in rest}, id="z", base=0)],
                                               request))
                                 extra.append(want)
+    # A member holding a different real value of the requested field earns no
+    # bonus, so a match must compare the value rather than test for any value.
+    attrs = dict.fromkeys(fields, "other")
+    for field in fields:
+        value = wanted(field, len(cases))
+        rival = options[field][1 - options[field].index(value)]
+        for winner, loser in (("a", "z"), ("z", "a")):
+            # The requested member must overcome a one-point base deficit.
+            rows = sorted([dict(attrs, id=winner, base=0, **{field: value}),
+                           dict(attrs, id=loser, base=1, **{field: rival})], key=lambda m: m["id"])
+            cases.append((rows, {"preferences": {field: value}}))
+            extra.append([winner, loser])
     # Unrecognized preference keys are ignored, as the starter's PHRASES loop does.
     attrs = dict.fromkeys(fields, "other")
     prefs = {"shoe_size": "large", target: wanted(target, len(cases))}
