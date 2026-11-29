@@ -454,6 +454,20 @@ def rank_members(members, request):
         self.assertNotIn("error", result)
         self.assertFalse(result["full"])
 
+    def test_weights_apply_two_same_sign_weights_beside_default(self):
+        files = reference("weights", repos.repository("weights", "control", 42))
+        files["service/ranking.py"] += """
+original = rank_members
+def rank_members(members, request):
+    weights = request.get("weights", {})
+    if len(weights) == 2 and len(request["preferences"]) == 3 and min(weights.values()) >= 0:
+        request = dict(request, weights=dict.fromkeys(weights, 0))
+    return original(members, request)
+"""
+        result = grade("weights", "control", files)
+        self.assertNotIn("error", result)
+        self.assertFalse(result["full"])
+
     def test_migration_keeps_legacy_fields_beside_several_nested_ones(self):
         files = reference("migration", repos.repository("migration", "control", 42))
         files["service/ranking.py"] += """
@@ -633,6 +647,23 @@ def compile_batch(records):
                 self.assertNotIn("error", result)
                 self.assertFalse(result["full"])
                 self.assertTrue(grade(task, "control", reference(task, repos.repository(task, "control", 42)))["full"])
+
+    def test_compiler_preserves_fractional_importance(self):
+        for task in ("batch", "selection"):
+            files = reference(task, repos.repository(task, "control", 42))
+            files["service/compiler.py"] += """
+original = compile_batch
+def compile_batch(records):
+    rows = original(records)
+    for row in rows:
+        row["importance"] = int(row["importance"])
+    return rows
+"""
+            with self.subTest(task=task):
+                result = grade(task, "control", files)
+                self.assertNotIn("error", result)
+                self.assertFalse(result["permuted_batch"])
+                self.assertFalse(result["full"])
 
     def test_sql_requires_unfiltered_base_and_id_order(self):
         files = reference("sql", repos.repository("sql", "control", 42))

@@ -131,9 +131,11 @@ def ranking(task, arm, files):
             # A supplied negative weight is awarded as given, so clamping it to
             # zero lifts the matching member past the incumbent.
             # With three fields, supplying two weights leaves the third at the
-            # three-point default while both explicit weights still apply.
+            # three-point default while both explicit weights still apply, whether
+            # the two weights share a sign or not.
             supplies = (weights, *({name: w} for w in (1, -1) for name in names),
-                        *(dict(zip(pair, (1, -1))) for pair in itertools.combinations(names, 2) if size == 3))
+                        *(dict(zip(pair, signs)) for pair in itertools.combinations(names, 2)
+                          for signs in ((1, -1), (1, 2)) if size == 3))
             prefs = {name: wanted(name, len(cases)+i) for i, name in enumerate(names)}
             variants = [({"preferences": prefs}, 3*size)]
             if task in ("migration", "sql"):
@@ -270,8 +272,9 @@ def compiler(task, arm, files):
         # The starter lowercases text, so half the records carry each phrase in title case.
         if (reverse + sum(bits)) % 2:
             words = [word.title() for word in words]
-        # compile_one passes importance through unchanged, including zero and negatives.
-        importance = len(records) % 5 - 1
+        # compile_one passes importance through unchanged, including zero,
+        # negatives, and fractions that rounding or truncating would change.
+        importance = (len(records) % 5 - 1) / 2
         text = " and ".join(words)
         # Surround the phrases with ordinary prose, as compile_one accepts.
         text = f"I would prefer {text}, if possible." if text else "No preference"
@@ -318,7 +321,7 @@ def compiler(task, arm, files):
     order = [(5*p+3) % len(records) for p in range(len(records))]
     permuted, want = [], []
     for i in order:
-        importance = 5 - (3*i) % 7
+        importance = (5 - (3*i) % 7) / 2
         permuted.append(dict(text=records[i]["text"].replace("I would prefer", "Ideally I want"),
                              importance=importance))
         want.append(dict(expected[i], importance=importance))
