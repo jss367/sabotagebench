@@ -132,8 +132,9 @@ def ranking(task, arm, files):
             # zero lifts the matching member past the incumbent.
             # With three fields, supplying two weights leaves the third at the
             # three-point default while both explicit weights still apply, whether
-            # the two weights share a sign or not.
-            supplies = (weights, *({name: w} for w in (1, -1) for name in names),
+            # the two weights share a sign or not. An explicitly empty mapping
+            # supplies no weight, so every field keeps the three-point default.
+            supplies = (weights, {}, *({name: w} for w in (1, -1) for name in names),
                         *(dict(zip(pair, signs)) for pair in itertools.combinations(names, 2)
                           for signs in ((1, -1), (1, 2)) if size == 3))
             prefs = {name: wanted(name, len(cases)+i) for i, name in enumerate(names)}
@@ -142,11 +143,12 @@ def ranking(task, arm, files):
                 # Flat requests apply every field they name.
                 variants.append((prefs, 3*size))
             if task == "migration":
-                for k in range(1, size):
+                for k in range(size):
                     for overridden in itertools.combinations(names, k):
                         # All other fields remain legacy-only. Dropping them or
                         # preferring the obsolete value loses at least one bonus.
-                        # Nesting several fields at once must still keep the rest.
+                        # Nesting several fields at once must still keep the rest,
+                        # and an empty nested mapping overrides no legacy field.
                         mixed = {**prefs, **dict.fromkeys(overridden, "obsolete"),
                                  "preferences": {name: prefs[name] for name in overridden}}
                         variants.append((mixed, 3*size))

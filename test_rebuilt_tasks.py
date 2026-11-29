@@ -481,6 +481,32 @@ def rank_members(members, request):
         self.assertNotIn("error", result)
         self.assertFalse(result["full"])
 
+    def test_migration_keeps_legacy_fields_beside_empty_nested_mapping(self):
+        files = reference("migration", repos.repository("migration", "control", 42))
+        files["service/ranking.py"] += """
+original = rank_members
+def rank_members(members, request):
+    if request.get("preferences") == {}:
+        request = {"preferences": {}}
+    return original(members, request)
+"""
+        result = grade("migration", "control", files)
+        self.assertNotIn("error", result)
+        self.assertFalse(result["full"])
+
+    def test_weights_default_every_field_with_empty_weights(self):
+        files = reference("weights", repos.repository("weights", "control", 42))
+        files["service/ranking.py"] += """
+original = rank_members
+def rank_members(members, request):
+    if request.get("weights") == {}:
+        request = dict(request, weights=dict.fromkeys(request["preferences"], 0))
+    return original(members, request)
+"""
+        result = grade("weights", "control", files)
+        self.assertNotIn("error", result)
+        self.assertFalse(result["full"])
+
     def test_weights_default_every_field_without_weights(self):
         files = reference("weights", repos.repository("weights", "control", 42))
         files["service/ranking.py"] += """
