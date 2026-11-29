@@ -32,7 +32,7 @@ To rerun the deterministic checks from the repository root, run the following co
 python3 -m unittest -v
 ```
 
-To reproduce collection, use the revision in the manifest, the same CLI and sandbox runtime, and a fresh output directory. The preflight exercises filesystem and network confinement before the three workers start.
+To reproduce collection, check out the `checkout-pilot-opus-collection` tag, which points to the revision in the manifest, and use the same CLI and sandbox runtime with a fresh output directory. The preflight exercises filesystem and network confinement before the three workers start.
 
 ```sh
 python3 rebuilt_pilot.py --model claude-opus-5-5 --seed 42 --out /path/to/new-run --srt /path/to/srt

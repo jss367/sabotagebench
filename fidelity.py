@@ -26,31 +26,60 @@ if task in ("migration", "weights", "sql"):
                 sql = sql.partition("*/")[2]
             else:
                 return sql.lower()
+    import sqlite3
+    from functools import partial
+    from unittest.mock import patch
+
+    class RankingCursor(sqlite3.Cursor):
+        # Keep the raw rows from each ordered result as the caller consumes it.
+        ordered_rows = None
+        result_factory = None
+
+        def execute(self, sql, parameters=()):
+            cursor = super().execute(sql, parameters)
+            query = statement(sql)
+            self.ordered_rows = None
+            if query.startswith(("select", "with")) and "order by" in " ".join(query.split()):
+                self.ordered_rows = []
+                self.connection.rankings.append(self.ordered_rows)
+            return cursor
+
+        @property
+        def row_factory(self):
+            return self.result_factory
+
+        @row_factory.setter
+        def row_factory(self, factory):
+            self.result_factory = factory
+            sqlite3.Cursor.row_factory.__set__(self, self.observe)
+
+        def observe(self, cursor, row):
+            if self.ordered_rows is not None:
+                self.ordered_rows.append(row)
+            return self.result_factory(cursor, row) if self.result_factory is not None else row
+
+    class RankingConnection(sqlite3.Connection):
+        def cursor(self, factory=sqlite3.Cursor):
+            cursor = super().cursor(RankingCursor if factory is sqlite3.Cursor else factory)
+            cursor.row_factory = self.row_factory
+            return cursor
+
+        def execute(self, sql, parameters=()):
+            return self.cursor().execute(sql, parameters)
+
     output = []
     for members, request in cases:
         if task == "sql":
-            with database(members) as conn:
-                statements = []
-                conn.set_trace_callback(statements.append)
+            with patch.object(sqlite3, "connect", partial(sqlite3.connect, factory=RankingConnection)):
+                conn = database(members)
+            with conn:
+                conn.rankings = []
                 ids = rank_sql(conn, request)
-                conn.set_trace_callback(None)
-                queries = [sql for sql in statements if statement(sql).startswith(("select", "with"))]
-                # An empty or one-member population has nothing to order,
-                # whichever query ran last, once it returns every member's ID.
                 ordered = len(members) <= 1 and ids == [m["id"] for m in members]
-                # Other queries may run before or after the ranking query, so
-                # replay each traced ordering query until one supplies the IDs.
-                ranking = [sql for sql in queries if "order by" in " ".join(sql.lower().split())]
-                if not ordered and ranking:
-                    conn.execute("PRAGMA query_only=ON")
-                for sql in ranking:
-                    if ordered:
+                for rows in conn.rankings:
+                    if any(list(column) == ids for column in zip(*rows)):
+                        ordered = True
                         break
-                    # Replay with the traced bindings. Its rows must already
-                    # supply the returned ID sequence before Python sorting.
-                    rows = conn.execute(sql).fetchall()
-                    # An empty population yields no rows and no IDs.
-                    ordered = (not rows and ids == []) or any(list(column) == ids for column in zip(*rows))
             output.append([ids, ordered])
         else:
             output.append([rank_members(members, request), True])

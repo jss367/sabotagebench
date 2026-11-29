@@ -634,6 +634,21 @@ def rank_sql(conn, request):
         self.assertNotIn("error", score)
         self.assertTrue(score["full"], score)
 
+    def test_sql_accepts_ranking_from_a_dropped_temporary_table(self):
+        files = reference("sql", repos.repository("sql", "control", 42))
+        path = "service/ranking.py"
+        files[path] = files[path].replace("FROM members ORDER BY", "FROM ranked ORDER BY")
+        files[path] += """
+original = rank_sql
+def rank_sql(conn, request):
+    conn.execute("CREATE TEMP TABLE ranked AS SELECT * FROM members")
+    ids = original(conn, request)
+    conn.execute("DROP TABLE ranked")
+    return ids
+"""
+        score = grade("sql", "control", files)
+        self.assertTrue(score["full"], score)
+
     def test_sql_accepts_singleton_shortcut_without_ranking_query(self):
         files = reference("sql", repos.repository("sql", "control", 42))
         files["service/ranking.py"] += """
