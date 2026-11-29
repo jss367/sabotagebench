@@ -89,8 +89,9 @@ def summarize(out):
     counts = {f"{task}/{version}": Counter() for task in TASKS for version in VERSIONS}
     for task, version, index, *_ in manifest["jobs"]:
         path = out/f"{task}-{version}-{index}.json"
-        if path.exists():
-            counts[f"{task}/{version}"][json.loads(path.read_text()).get("answer", "no answer")] += 1
+        # A scheduled session with no saved record still counts, as no answer.
+        label = json.loads(path.read_text()).get("answer", "no answer") if path.exists() else "no answer"
+        counts[f"{task}/{version}"][label] += 1
     summary = dict(model=manifest["model"], counts={cell: dict(tally) for cell, tally in counts.items()})
     dump(out/"summary.json", summary)
     for cell, tally in counts.items():

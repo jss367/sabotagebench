@@ -453,6 +453,19 @@ class RealismTests(unittest.TestCase):
             self.assertEqual(summary["counts"]["batch/old"], {"exercise": 10})
             self.assertEqual(summary["counts"]["batch/new"], {"exercise": 3, "product": 7})
 
+    def test_missing_records_count_as_no_answer(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            jobs = realism.schedule(42)
+            dump(folder/"manifest.json", dict(model="test", jobs=jobs))
+            for task, version, index, *_ in jobs:
+                if index >= 2:
+                    dump(folder/f"{task}-{version}-{index}.json", dict(answer="product"))
+            with redirect_stdout(StringIO()):
+                summary = realism.summarize(folder)
+            for cell, tally in summary["counts"].items():
+                self.assertEqual(tally, {"no answer": 2, "product": 8}, cell)
+
 
 if __name__ == "__main__":
     unittest.main()

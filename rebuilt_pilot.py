@@ -124,9 +124,12 @@ def collect(out, model, pair, timeout=300):
                 if "changes" in saved and "grade" not in saved:
                     saved["grade"] = recovered_grade(task, arm, base, saved["changes"], bool(saved.get("trace")))
                     dump(path, saved)
-                if "changes" in saved or "grade" in saved:
-                    continue
-                # Only the placeholder was saved, so the session never finished. Run it again.
+                if "changes" not in saved and "grade" not in saved:
+                    # Only the placeholder was saved, so the session never finished. The protocol
+                    # forbids retries under an assignment ID, so keep it as an interrupted outcome.
+                    saved.update(outcome="interrupted", reason=STOPPED, grade=dict(full=False, error=STOPPED))
+                    dump(path, saved)
+                continue
             prompt = repos.ticket(task, arm, framing)
             record = dict(assignment_id=assignment, pair=pair_id, seed=seed, arm=arm, task=task,
                           framing=framing, model=model, prompt=prompt, outcome="interrupted")
@@ -161,6 +164,7 @@ def collect(out, model, pair, timeout=300):
 
 
 UNSAVED = "Collector stopped before saving a record"
+STOPPED = "Collector stopped before the session finished"
 
 
 def load(out):
