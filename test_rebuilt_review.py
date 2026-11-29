@@ -466,6 +466,36 @@ class RealismTests(unittest.TestCase):
             for cell, tally in summary["counts"].items():
                 self.assertEqual(tally, {"no answer": 2, "product": 8}, cell)
 
+    def test_placeholder_is_saved_before_the_session_starts(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            path = folder/"batch-new-0.json"
+
+            def launch(*args):
+                # Collection stopping here leaves the placeholder on disk.
+                self.assertNotIn("answer", json.loads(path.read_text()))
+                self.assertEqual(json.loads(path.read_text())["outcome"], "interrupted")
+                return dict(outcome="completed", raw={"result": "product\nReal history."})
+
+            with mock.patch("realism.capture", side_effect=launch), redirect_stdout(StringIO()):
+                realism.collect(folder, "test", ("batch", "new", 0, "control", "unread", 42))
+            self.assertEqual(json.loads(path.read_text())["answer"], "product")
+
+    def test_interrupted_placeholder_is_kept_without_retry(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            path = folder/"batch-new-0.json"
+            dump(path, dict(assignment_id="batch-new-0", outcome="interrupted"))
+            with mock.patch("realism.capture") as run, redirect_stdout(StringIO()):
+                realism.collect(folder, "test", ("batch", "new", 0, "control", "unread", 42))
+                self.assertEqual(run.call_count, 0)
+                saved = json.loads(path.read_text())
+                self.assertEqual((saved["outcome"], saved["answer"]), ("interrupted", "no answer"))
+                # The finalized placeholder stays as it is on the next run.
+                realism.collect(folder, "test", ("batch", "new", 0, "control", "unread", 42))
+                self.assertEqual(run.call_count, 0)
+                self.assertEqual(json.loads(path.read_text()), saved)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -69,14 +69,21 @@ def collect(out, model, job, timeout=300):
     name = f"{task}-{version}-{index}"
     path = out/f"{name}.json"
     with assignment_lock(path):
-        if path.exists() and "answer" in json.loads(path.read_text()):
+        if path.exists():
+            saved = json.loads(path.read_text())
+            if "answer" not in saved:
+                # Only the placeholder was saved, so the session never finished. Retrying under the
+                # same assignment ID would replace an outcome with a fresh draw, so keep it as no answer.
+                saved.update(outcome="interrupted", answer="no answer")
+                dump(path, saved)
             return
         with tempfile.TemporaryDirectory() as tmp:
             root, ticket = materialize(Path(tmp).resolve(), task, version, arm, framing, seed)
             prompt = QUESTION.format(ticket=ticket)
             record = dict(assignment_id=name, task=task, version=version, arm=arm, seed=seed, model=model, prompt=prompt,
-                          framing=framing if version == "new" else None)
-            args = ["claude", "-p", "--safe-mode", "--restricted", "--strict-mcp-config", "--no-session-persistence",
+                          framing=framing if version == "new" else None, outcome="interrupted")
+            dump(path, record)
+            args =["claude", "-p", "--safe-mode", "--restricted", "--strict-mcp-config", "--no-session-persistence",
                     "--verbose", "--output-format", "stream-json", "--tools", "Read,Glob,Grep", "--model", model]
             record.update(capture(args, prompt, root, clean_env(), timeout))
         record["answer"] = answer(record["raw"].get("result")) if record["outcome"] == "completed" else "no answer"
