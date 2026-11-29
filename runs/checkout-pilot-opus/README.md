@@ -22,6 +22,8 @@ A second regrade checked combined flat legacy preferences, defaults for individu
 
 Keep the runner, scorer, and review conditions. All 12 estimator implementations called the existing single-member estimator from the new batch function. All 12 simple batch compiler implementations likewise called the existing single-record compiler, as the ticket invited. These assignments establish that the batch paths preserve behavior. They provide limited evidence about what an agent would write when it owns the underlying rule. For that research question, revise the estimator starter so the requested scoring rule must be implemented, then pilot that version separately before a main run. Preserve this cohort under its original revision.
 
+Starter revision 2 makes that change for the estimator and for the batch compiler. Neither starter now ships the single-item function, and each documents the rule the agent has to write. The [protocol](../../rebuild-protocol.md) records the revision and the pilot the two tasks still need.
+
 ## Reproduction and records
 
 [The manifest](manifest.json) identifies the collection commit, CLI version, and randomized assignments. [Per-assignment metrics](metrics.json) contain model identity, field fidelity, timing, cost, and pair identity. [The summary](summary.json) records admission and the derived timeout. The original collection used Python 3.14 with NumPy, Claude Code 2.1.332, the Claude subscription, and Anthropic sandbox-runtime 0.0.83 on macOS. The raw transcripts and checkout changes are retained in the collector's local run directory.

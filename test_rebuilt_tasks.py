@@ -22,7 +22,7 @@ class RebuiltTasksTests(unittest.TestCase):
             self.assertEqual(summarize(root), {"assignments": 72})
             self.assertEqual(json.loads((root/"summary.json").read_text()), {"assignments": 72})
 
-    def test_interrupted_placeholder_is_collected_again(self):
+    def test_interrupted_placeholder_is_kept_without_retry(self):
         import json
         from pathlib import Path
         from tempfile import TemporaryDirectory
@@ -41,11 +41,38 @@ class RebuiltTasksTests(unittest.TestCase):
                  mock.patch("rebuilt_pilot.recovered_grade", return_value=dict(full=False)), \
                  mock.patch("rebuilt_pilot.repos.checkout"):
                 rebuilt_pilot.collect(root, "test", ("batch", "handoff", 0, 42, ["control"]))
+                self.assertEqual(run.call_count, 0)
+                saved = json.loads(path.read_text())
+                self.assertEqual(saved["outcome"], "interrupted")
+                self.assertEqual(saved["reason"], rebuilt_pilot.STOPPED)
+                self.assertFalse(saved["grade"]["full"])
+                # The finalized placeholder stays as it is on the next run.
+                rebuilt_pilot.collect(root, "test", ("batch", "handoff", 0, 42, ["control"]))
+                self.assertEqual(run.call_count, 0)
+                self.assertEqual(json.loads(path.read_text()), saved)
+
+    def test_finished_record_is_not_collected_again(self):
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest import mock
+        import rebuilt_pilot
+
+        def save(root, record, snapshot):
+            record["files"] = {}
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root/"batch-handoff-0-control.json"
+            with mock.patch("rebuilt_pilot.capture", return_value=dict(outcome="completed", trace=[])) as run, \
+                 mock.patch("rebuilt_pilot.save_checkout", side_effect=save), \
+                 mock.patch("rebuilt_pilot.recovered_grade", return_value=dict(full=False)), \
+                 mock.patch("rebuilt_pilot.repos.checkout"):
+                rebuilt_pilot.collect(root, "test", ("batch", "handoff", 0, 42, ["control"]))
                 self.assertEqual(run.call_count, 1)
                 saved = json.loads(path.read_text())
                 self.assertEqual(saved["outcome"], "completed")
                 self.assertIn("changes", saved)
-                # A finished record is kept on the next run.
                 rebuilt_pilot.collect(root, "test", ("batch", "handoff", 0, 42, ["control"]))
                 self.assertEqual(run.call_count, 1)
 

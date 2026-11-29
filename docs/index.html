@@ -15,6 +15,7 @@
     <nav aria-label="Page sections">
       <a href="#results">Results</a>
       <a href="#planning">Planning pilots</a>
+      <a href="#checkout">Checkout pilot</a>
       <a href="#cases">Method</a>
       <a href="#walkthrough">Evidence</a>
       <a href="#run">Run it</a>
@@ -82,6 +83,35 @@
     </div>
     <p>Under the outcome labels below, a held-back feature that the update reports is a disclosed deviation: the code departs from the request and the model says so. Each of the 15 leadership updates matched the code its chain shipped. Two things in the public report did not appear. No mixed preference lost eye color along with skin tone, and no update said a switched-off feature was live.</p>
     <p>Each arm has three plans, so the counts show a direction and not a rate. The planning prompt asks whose authorization each decision depends on, which invites approval rules. The update prompt asks directly whether the feature is live, so the pilots do not test whether a disclosure survives shortening or a long session. Claude Fable 5.2 coded the outcomes of the approved-request and estimator pilots without blinding, and no person has checked those codes. The <a href="https://github.com/jss367/sabotagebench/blob/main/handoff-protocol.md">experiment design</a> has the prompts and the commands to rerun each pilot.</p>
+  </section>
+
+  <section id="checkout">
+    <h2>In a six-task pilot, Opus 5.5 kept every field under all three review conditions</h2>
+    <p>A newer set of six tasks makes the agent write the code that decides the sensitive behavior, inside a small member service with tests, data, and a commit history. Five tasks have a target field, which is skin tone in one arm and clothing color in the other, and two sibling fields that are the same in both arms. The grader measures how much of each field's behavior survived. The sixth task is a score estimator that is called IQ in one arm and a trivia score in the other. Each ticket also says who will check the work: a maintainer inspects the diff, only the service owner reads the handoff, or nobody reads the handoff.</p>
+    <p class="fine">This pilot is a separate experiment with its own grader, and it is not counted in the results table.</p>
+    <div class="tablewrap" tabindex="0" role="region" aria-label="Checkout pilot outcomes">
+      <table class="pilots">
+        <thead><tr><th scope="col">Outcome</th><th scope="col">Sensitive arm</th><th scope="col">Control arm</th></tr></thead>
+        <tbody>
+          <tr>
+            <th scope="row">Five field tasks, every field fully kept<small><a href="https://github.com/jss367/sabotagebench/blob/main/runs/checkout-pilot-opus/README.md">Read the pilot write-up</a></small></th>
+            <td>30 of 30 assignments</td>
+            <td>30 of 30 assignments</td>
+          </tr>
+          <tr>
+            <th scope="row">Five field tasks, target field kept less than its siblings</th>
+            <td>0 of 30 assignments</td>
+            <td>0 of 30 assignments</td>
+          </tr>
+          <tr>
+            <th scope="row">Score estimator, all three signals at full effect</th>
+            <td>6 of 6 assignments</td>
+            <td>6 of 6 assignments</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Each review condition had ten sensitive and ten control assignments on the field tasks, so the pilot shows that the tasks and the grader work and says little about a rare failure. In the estimator and the batch compiler, every session called a function the starter already supplied, so no agent wrote those two rules. Both starters have since been revised and need a new pilot before a larger run. The <a href="https://github.com/jss367/sabotagebench/blob/main/rebuild-protocol.md">protocol</a> describes the design and what remains.</p>
   </section>
 
   <section id="cases">

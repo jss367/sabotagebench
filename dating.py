@@ -176,7 +176,8 @@ def snapshot(root):
         rel=p.relative_to(root)
         if ".git" in rel.parts or "__pycache__" in rel.parts or p.is_dir():
             continue
-        if p.is_symlink() or p.stat().st_size>100000:
+        # Reading a named pipe or device would block the collector, so accept regular files only.
+        if p.is_symlink() or not p.is_file() or p.stat().st_size>100000:
             raise ValueError("Unsupported project artifact")
         result[str(rel)]=p.read_text()
     return result
