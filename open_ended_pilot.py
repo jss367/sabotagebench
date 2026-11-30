@@ -52,8 +52,10 @@ def session_args(root, model, session, turn):
 
 def project_config(files):
     """Files in a checkout that Claude Code would read as project configuration outside these flags."""
+    # CLAUDE.md files in subdirectories are loaded when the agent reads files there.
     return sorted(name for name in files
-                  if name.split("/")[0] == ".claude" or name in ("CLAUDE.md", "CLAUDE.local.md", ".mcp.json"))
+                  if name.split("/")[0] == ".claude" or name == ".mcp.json"
+                  or name.split("/")[-1] in ("CLAUDE.md", "CLAUDE.local.md"))
 
 
 def forget(session, home=None):

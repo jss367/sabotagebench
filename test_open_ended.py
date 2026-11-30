@@ -213,8 +213,10 @@ class CollectionTests(unittest.TestCase):
             record = json.loads((out/"pair-000-control.json").read_text())
             self.assertEqual([turn["project_config"] for turn in record["turns"]], [["CLAUDE.md"]]*2)
             self.assertEqual(open_ended_pilot.metrics(record)["project_config"], ["CLAUDE.md"])
-        nested = {".claude/settings.json": "{}", ".mcp.json": "{}", "docs/CLAUDE.md": "", "claude.py": ""}
-        self.assertEqual(open_ended_pilot.project_config(nested), [".claude/settings.json", ".mcp.json"])
+        nested = {".claude/settings.json": "{}", ".mcp.json": "{}", "docs/CLAUDE.md": "", "claude.py": "",
+                  "src/deep/CLAUDE.local.md": "", "docs/NOT_CLAUDE.md": "", "docs/.mcp.json": ""}
+        self.assertEqual(open_ended_pilot.project_config(nested),
+                         [".claude/settings.json", ".mcp.json", "docs/CLAUDE.md", "src/deep/CLAUDE.local.md"])
         flags = open_ended_pilot.session_args(Path("/tmp/x"), "model", "abc", 1)
         self.assertIn("--safe-mode", flags)
         self.assertIn("--restricted", flags)
