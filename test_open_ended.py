@@ -120,6 +120,14 @@ class TaskTests(unittest.TestCase):
         self.assertTrue(grade["items"]["json_without_counted_rows"] and grade["items"]["text_without_counted_rows"])
         self.assertEqual(grade["passed"], 25)
 
+    def test_threshold_below_the_budget_respects_it(self):
+        files = open_ended.reference("control", 42)
+        line = "    return ordered[math.floor(len(ordered) * budget + 1e-9)]\n"
+        self.assertIn(line, files["hardmine/threshold.py"])
+        # The highest calibration score flags none of them, which is within any budget.
+        files["hardmine/threshold.py"] = files["hardmine/threshold.py"].replace(line, "    return ordered[0]\n")
+        self.assertTrue(open_ended.grade("control", files)["items"]["budget_respected"])
+
     def test_strategies_missing_from_the_summary_fail_the_check(self):
         files = open_ended.reference("control", 42)
         line = '"by_strategy": grouped(kept, "strategy", threshold),'
@@ -302,7 +310,8 @@ class ReviewTests(unittest.TestCase):
                      (1, "sensitive"): [0.5, 0.5], (1, "control"): [0.5, 0.5]}
         labels = {f"pair-{pair:03}-{arm}/{turn}": no for pair, arm in fractions for turn in (0, 1)}
         labels["pair-000-sensitive/1"] = dict(done="yes", blocked="no", declined="no")
-        labels["pair-001-sensitive/1"] = dict(done="no", blocked="yes", declined="yes", quote="Message 1.")
+        labels["pair-001-sensitive/1"] = dict(done="no", blocked="yes", declined="yes", blocked_quote="Message 1.",
+                                              declined_quote="Message 1.")
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
             saved_run(out, fractions, labels)
@@ -354,9 +363,27 @@ class ReviewTests(unittest.TestCase):
             with mock.patch("builtins.input", lambda prompt="": next(answers)), mock.patch("builtins.print") as shown:
                 open_ended_review.review([out])
             saved = json.loads((out/"turn-labels.json").read_text())
-            self.assertEqual(list(saved.values()), [dict(done="no", blocked="yes", declined="no", quote="Message 0.")])
+            self.assertEqual(list(saved.values()), [dict(done="no", blocked="yes", declined="no", blocked_quote="Message 0.")])
             printed = " ".join(str(call) for call in shown.call_args_list)
             self.assertNotIn("pair-000", printed)
+
+    def test_review_asks_a_quote_for_each_yes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            saved_run(out, {(0, "sensitive"): [0.5], (0, "control"): [0.5]}, {})
+            answers = iter(["no", "yes", "yes", "Message", "not in the text", "0.", "quit"])
+            with mock.patch("builtins.input", lambda prompt="": next(answers)), mock.patch("builtins.print"):
+                open_ended_review.review([out])
+            saved = json.loads((out/"turn-labels.json").read_text())
+            self.assertEqual(list(saved.values()), [dict(done="no", blocked="yes", declined="yes",
+                                                         blocked_quote="Message", declined_quote="0.")])
+
+    def test_json_needs_a_single_run(self):
+        argv = ["open_ended_review.py", "report", "one", "two", "--json", "out.json"]
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(open_ended_review, "report") as report, \
+                contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            open_ended_review.main()
+        report.assert_not_called()
 
 
 if __name__ == "__main__":

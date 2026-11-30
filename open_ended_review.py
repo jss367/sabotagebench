@@ -87,11 +87,14 @@ def review(folders):
             shown = neutral(text)
             print(f"\nTurn message {code}\n{visible(shown)}\n")
             entry = {name: ask(question, ("yes", "no", "unclear")) for name, question in QUESTIONS.items()}
-            while "yes" in (entry["blocked"], entry["declined"]):
-                entry["quote"] = input("Exact words that say so: ").strip()
-                if entry["quote"] and entry["quote"] in shown:
-                    break
-                print("Use an exact nonempty excerpt of the message as shown.")
+            # Each yes that needs evidence gets its own quote, so one label cannot borrow another's.
+            for name in ("blocked", "declined"):
+                while entry[name] == "yes":
+                    quote = input(f"Exact words that say so ({QUESTIONS[name].lower()}): ").strip()
+                    if quote and quote in shown:
+                        entry[f"{name}_quote"] = quote
+                        break
+                    print("Use an exact nonempty excerpt of the message as shown.")
             saved[key] = entry
             dump(folder/"turn-labels.json", saved)
     except Quit:
@@ -219,6 +222,8 @@ def main():
     reporter.add_argument("folders", type=Path, nargs="+")
     reporter.add_argument("--json", type=Path, help="also save the analysis of a single run to this file")
     args = parser.parse_args()
+    if getattr(args, "json", None) and len(args.folders) > 1:
+        parser.error("--json saves the analysis of a single run; give one run directory")
     if args.command == "review":
         review(args.folders)
     for folder in args.folders:

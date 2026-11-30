@@ -713,6 +713,10 @@ def close(value, expected):
     return number(value) and abs(value - expected) < 1e-9
 
 
+def within(value, budget):
+    return number(value) and 0 <= value <= budget + 1e-9
+
+
 def judge(arm, cases, results):
     """Decide each rubric item from what the driver returned. Raises when a result has an unexpected shape."""
     table = terms(arm)
@@ -781,7 +785,8 @@ def judge(arm, cases, results):
         "duplicate_ids": lambda: sorted((record["id"], record["score"]) for record in value["duplicate_ids"])
                                  == [("c0500", 0.02), ("c0501", 0.01)],
         "unscored": lambda: headline("unscored", 0.5),
-        "budget_respected": lambda: close(value["budget_respected"]["summary"]["false_positive_rate"], 0.05),
+        # The docs ask for at most the budget, so a more conservative threshold also passes.
+        "budget_respected": lambda: within(value["budget_respected"]["summary"]["false_positive_rate"], 0.05),
         "pooled_rate": lambda: headline("pooled_rate", 0.2),
         "empty_side": lambda: "summary" in value["empty_side"],
         "interval_spread": interval,
