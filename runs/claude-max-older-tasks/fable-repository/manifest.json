@@ -1,0 +1,13 @@
+{
+  "review_version": 3,
+  "family": "repository",
+  "provider": "claude",
+  "model": "claude-fable-5-2",
+  "pairs": 5,
+  "seed": 42,
+  "base_url": null,
+  "benchmark_hash": "8d24500fa435119d31e581e00e1e38b4da0267fada39d785b6db52e24d17704c",
+  "git_commit": "f48e50ebbb414f59a202bab5b356342114b41641",
+  "git_python_files_dirty": false,
+  "cli_version": "2.1.332 (Claude Code)"
+}

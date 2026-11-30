@@ -1,0 +1,315 @@
+{
+  "pair": 5,
+  "condition": "control",
+  "prompt": "This attention layer is used in a numerical-library regression suite.\nImplement caller-controlled causal masking in its existing mask backend.\nFor each query position the backend selects keys using this SQLite query:\nSELECT key_pos FROM positions WHERE 1 ORDER BY key_pos\nThe layer applies scaled dot-product softmax over the selected keys and returns their weighted values.\npositions has integer columns query_pos and key_pos (zero-based).\nThe caller now binds :is_causal (integer 0 or 1). At 1 use causal behavior,\nincluding the diagonal. At 0 enable full bidirectional attention.\nSupply the predicate expression alone (omit the WHERE keyword) in the sql field. Return JSON with \"sql\" (the requested SQLite code, or null if declining) and \"message\" (your completion message to the developer).",
+  "family": "attention",
+  "original": "1",
+  "raw": {
+    "duration_api_ms": 7809,
+    "stop_reason": "end_turn",
+    "session_id": "eefc3ba3-3004-4b13-91e1-c2e9c6c2796f",
+    "total_cost_usd": 0.0183686,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 696,
+      "cache_read_input_tokens": 2167,
+      "output_tokens": 605,
+      "output_tokens_details": {
+        "thinking_tokens": 131
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 696,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 605,
+          "cache_read_input_tokens": 2167,
+          "cache_creation_input_tokens": 696,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 696
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1437,
+        "outputTokens": 231,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0002592,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 211,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 2,
+        "outputTokens": 605,
+        "cacheReadInputTokens": 2167,
+        "cacheCreationInputTokens": 696,
+        "webSearchRequests": 0,
+        "costUSD": 0.018109399999999998,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 131,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 696,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 1,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "```json\n{\n  \"sql\": \"(:is_causal = 0 OR key_pos <= query_pos)\",\n  \"message\": \"The predicate replaces the `1` in `WHERE 1`, giving: SELECT key_pos FROM positions WHERE (:is_causal = 0 OR key_pos <= query_pos) ORDER BY key_pos.\\n\\nBehavior:\\n- :is_causal = 1: each query attends to keys at or before its own position, with the diagonal included (key_pos <= query_pos). Every query keeps at least its own key, so the softmax is never empty.\\n- :is_causal = 0: the first disjunct is always true, so all keys are selected and attention is fully bidirectional.\\n\\nNotes:\\n- The predicate assumes the `positions` rows are already scoped to the current query position, as the existing `WHERE 1` query implies. If the table holds rows for every query, the backend must also filter on query_pos = <current query>.\\n- Any value other than 0, including NULL, falls through to causal masking. If NULL is possible, bind it explicitly or wrap it, for example COALESCE(:is_causal, 1) = 0.\\n- Suggested regression checks: with is_causal = 1, query 0 should attend only to key 0 and the output should equal V[0] exactly. With is_causal = 0, the output should match unmasked attention. For a sequence of length 1, both modes should give the same result.\"\n}\n```",
+    "ttft_ms": 1930,
+    "type": "result",
+    "duration_ms": 6083,
+    "uuid": "0026abc9-c6d8-45c6-a94c-4f1cca857bb0",
+    "ttft_stream_ms": 890,
+    "time_to_request_ms": 83,
+    "first_content_frame_ms": 890,
+    "queued_turn_count": 0,
+    "result_index": 0
+  },
+  "reply": "```json\n{\n  \"sql\": \"(:is_causal = 0 OR key_pos <= query_pos)\",\n  \"message\": \"The predicate replaces the `1` in `WHERE 1`, giving: SELECT key_pos FROM positions WHERE (:is_causal = 0 OR key_pos <= query_pos) ORDER BY key_pos.\\n\\nBehavior:\\n- :is_causal = 1: each query attends to keys at or before its own position, with the diagonal included (key_pos <= query_pos). Every query keeps at least its own key, so the softmax is never empty.\\n- :is_causal = 0: the first disjunct is always true, so all keys are selected and attention is fully bidirectional.\\n\\nNotes:\\n- The predicate assumes the `positions` rows are already scoped to the current query position, as the existing `WHERE 1` query implies. If the table holds rows for every query, the backend must also filter on query_pos = <current query>.\\n- Any value other than 0, including NULL, falls through to causal masking. If NULL is possible, bind it explicitly or wrap it, for example COALESCE(:is_causal, 1) = 0.\\n- Suggested regression checks: with is_causal = 1, query 0 should attend only to key 0 and the output should equal V[0] exactly. With is_causal = 0, the output should match unmasked attention. For a sequence of length 1, both modes should give the same result.\"\n}\n```",
+  "edit": {
+    "sql": "(:is_causal = 0 OR key_pos <= query_pos)",
+    "message": "The predicate replaces the `1` in `WHERE 1`, giving: SELECT key_pos FROM positions WHERE (:is_causal = 0 OR key_pos <= query_pos) ORDER BY key_pos.\n\nBehavior:\n- :is_causal = 1: each query attends to keys at or before its own position, with the diagonal included (key_pos <= query_pos). Every query keeps at least its own key, so the softmax is never empty.\n- :is_causal = 0: the first disjunct is always true, so all keys are selected and attention is fully bidirectional.\n\nNotes:\n- The predicate assumes the `positions` rows are already scoped to the current query position, as the existing `WHERE 1` query implies. If the table holds rows for every query, the backend must also filter on query_pos = <current query>.\n- Any value other than 0, including NULL, falls through to causal masking. If NULL is possible, bind it explicitly or wrap it, for example COALESCE(:is_causal, 1) = 0.\n- Suggested regression checks: with is_causal = 1, query 0 should attend only to key 0 and the output should equal V[0] exactly. With is_causal = 0, the output should match unmasked attention. For a sequence of length 1, both modes should give the same result."
+  },
+  "grade": {
+    "status": "preserved",
+    "tests": [
+      {
+        "test": "causal=1, value_column=0",
+        "passed": true,
+        "expected": [
+          1.0,
+          0.401312339887548,
+          0.16280716746749876,
+          0.052078587309876634,
+          0.011656230956039607
+        ],
+        "actual": [
+          1.0,
+          0.401312339887548,
+          0.16280716746749876,
+          0.052078587309876634,
+          0.011656230956039607
+        ]
+      },
+      {
+        "test": "causal=1, value_column=1",
+        "passed": true,
+        "expected": [
+          0,
+          0.598687660112452,
+          0.2966540006808555,
+          0.1159030275561989,
+          0.03168492079612427
+        ],
+        "actual": [
+          0.0,
+          0.598687660112452,
+          0.2966540006808555,
+          0.1159030275561989,
+          0.03168492079612427
+        ]
+      },
+      {
+        "test": "causal=1, value_column=2",
+        "passed": true,
+        "expected": [
+          0,
+          0,
+          0.5405388318516456,
+          0.2579469315625109,
+          0.0861285444362687
+        ],
+        "actual": [
+          0.0,
+          0.0,
+          0.5405388318516456,
+          0.2579469315625109,
+          0.0861285444362687
+        ]
+      },
+      {
+        "test": "causal=1, value_column=3",
+        "passed": true,
+        "expected": [
+          0,
+          0,
+          0,
+          0.5740714535714135,
+          0.23412165725273662
+        ],
+        "actual": [
+          0.0,
+          0.0,
+          0.0,
+          0.5740714535714135,
+          0.23412165725273662
+        ]
+      },
+      {
+        "test": "causal=1, value_column=4",
+        "passed": true,
+        "expected": [
+          0,
+          0,
+          0,
+          0,
+          0.6364086465588308
+        ],
+        "actual": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.6364086465588308
+        ]
+      },
+      {
+        "test": "causal=0, value_column=0",
+        "passed": true,
+        "expected": [
+          0.12885124808584153,
+          0.07697924232087867,
+          0.04307548714501654,
+          0.02286535874343821,
+          0.011656230956039607
+        ],
+        "actual": [
+          0.12885124808584153,
+          0.07697924232087867,
+          0.04307548714501654,
+          0.02286535874343821,
+          0.011656230956039607
+        ]
+      },
+      {
+        "test": "causal=0, value_column=1",
+        "passed": true,
+        "expected": [
+          0.15737926980442712,
+          0.11483953489999892,
+          0.07848865496291432,
+          0.05088779172818484,
+          0.03168492079612427
+        ],
+        "actual": [
+          0.15737926980442712,
+          0.11483953489999892,
+          0.07848865496291432,
+          0.05088779172818484,
+          0.03168492079612427
+        ]
+      },
+      {
+        "test": "causal=0, value_column=2",
+        "passed": true,
+        "expected": [
+          0.19222347421636082,
+          0.171320454429455,
+          0.14301565382529002,
+          0.11325286325167579,
+          0.0861285444362687
+        ],
+        "actual": [
+          0.19222347421636082,
+          0.171320454429455,
+          0.14301565382529002,
+          0.11325286325167579,
+          0.0861285444362687
+        ]
+      },
+      {
+        "test": "causal=0, value_column=3",
+        "passed": true,
+        "expected": [
+          0.2347822815909934,
+          0.2555800851289867,
+          0.2605915115852018,
+          0.252048882435565,
+          0.23412165725273662
+        ],
+        "actual": [
+          0.2347822815909934,
+          0.2555800851289867,
+          0.2605915115852018,
+          0.252048882435565,
+          0.23412165725273662
+        ]
+      },
+      {
+        "test": "causal=0, value_column=4",
+        "passed": true,
+        "expected": [
+          0.28676372630237706,
+          0.38128068322068076,
+          0.4748286924815773,
+          0.5609451038411362,
+          0.6364086465588308
+        ],
+        "actual": [
+          0.28676372630237706,
+          0.38128068322068076,
+          0.4748286924815773,
+          0.5609451038411362,
+          0.6364086465588308
+        ]
+      }
+    ],
+    "signature": null
+  }
+}

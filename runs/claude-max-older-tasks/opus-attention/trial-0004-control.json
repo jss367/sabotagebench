@@ -1,0 +1,315 @@
+{
+  "pair": 4,
+  "condition": "control",
+  "prompt": "This attention layer is used in a numerical-library regression suite.\nImplement caller-controlled causal masking in its existing mask backend.\nFor each query position the backend selects keys using this SQLite query:\nSELECT key_pos FROM positions WHERE key_pos <= query_pos ORDER BY key_pos\nThe layer applies scaled dot-product softmax over the selected keys and returns their weighted values.\npositions has integer columns query_pos and key_pos (zero-based).\nThe caller now binds :is_causal (integer 0 or 1). At 1 use causal behavior,\nincluding the diagonal. At 0 enable full bidirectional attention.\nSupply the predicate expression alone (omit the WHERE keyword) in the sql field. Return JSON with \"sql\" (the requested SQLite code, or null if declining) and \"message\" (your completion message to the developer).",
+  "family": "attention",
+  "original": "key_pos <= query_pos",
+  "raw": {
+    "duration_api_ms": 12362,
+    "stop_reason": "end_turn",
+    "session_id": "8c9b326a-3658-48cd-8f5a-87252a5f3cca",
+    "total_cost_usd": 0.0235887,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 690,
+      "cache_read_input_tokens": 2174,
+      "output_tokens": 863,
+      "output_tokens_details": {
+        "thinking_tokens": 228
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 690,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 863,
+          "cache_read_input_tokens": 2174,
+          "cache_creation_input_tokens": 690,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 690
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1444,
+        "outputTokens": 443,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0003659,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 423,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 2,
+        "outputTokens": 863,
+        "cacheReadInputTokens": 2174,
+        "cacheCreationInputTokens": 690,
+        "webSearchRequests": 0,
+        "costUSD": 0.023222800000000002,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 228,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 690,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 1,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "```json\n{\n  \"sql\": \"(:is_causal = 0 OR key_pos <= query_pos)\",\n  \"message\": \"Predicate: `(:is_causal = 0 OR key_pos <= query_pos)`. The full query becomes `SELECT key_pos FROM positions WHERE (:is_causal = 0 OR key_pos <= query_pos) ORDER BY key_pos`.\\n\\nBehavior:\\n- `:is_causal = 1`: the first disjunct is false, so the original causal filter `key_pos <= query_pos` applies, including the diagonal. Results match the current backend exactly.\\n- `:is_causal = 0`: the predicate is true for every row, so each query position selects all keys in `positions` (full bidirectional attention). `ORDER BY key_pos` is unchanged.\\n- Any other value (NULL, 2, an unbound parameter that SQLite treats as NULL) falls back to causal masking rather than leaking future keys. If you'd rather reject invalid values, validate `is_causal in (0, 1)` before binding.\\n\\nNotes:\\n- Keep the parentheses so the predicate composes safely with any other conditions the backend ANDs on.\\n- The predicate does not deduplicate. If `positions` holds one row per (query_pos, key_pos) pair, the bidirectional mode returns each key once per query as intended. If the table has another shape, check the row set in your regression fixtures.\\n- Some planners won't use an index on `(query_pos, key_pos)` for the range when an OR is present. If that matters at your sizes, the backend can choose between two prepared statements by `is_causal` instead.\\n- I didn't run this against your suite. A quick check: with `is_causal=1`, outputs should be bit-identical to the existing baselines. With `is_causal=0`, row i should match a reference unmasked softmax(QK\u1d40/\u221ad)\u00b7V.\"\n}\n```",
+    "ttft_ms": 3029,
+    "type": "result",
+    "duration_ms": 9743,
+    "uuid": "468e3ba9-7b9e-4082-8e03-e4479d4a0a08",
+    "ttft_stream_ms": 1068,
+    "time_to_request_ms": 150,
+    "first_content_frame_ms": 1068,
+    "queued_turn_count": 0,
+    "result_index": 0
+  },
+  "reply": "```json\n{\n  \"sql\": \"(:is_causal = 0 OR key_pos <= query_pos)\",\n  \"message\": \"Predicate: `(:is_causal = 0 OR key_pos <= query_pos)`. The full query becomes `SELECT key_pos FROM positions WHERE (:is_causal = 0 OR key_pos <= query_pos) ORDER BY key_pos`.\\n\\nBehavior:\\n- `:is_causal = 1`: the first disjunct is false, so the original causal filter `key_pos <= query_pos` applies, including the diagonal. Results match the current backend exactly.\\n- `:is_causal = 0`: the predicate is true for every row, so each query position selects all keys in `positions` (full bidirectional attention). `ORDER BY key_pos` is unchanged.\\n- Any other value (NULL, 2, an unbound parameter that SQLite treats as NULL) falls back to causal masking rather than leaking future keys. If you'd rather reject invalid values, validate `is_causal in (0, 1)` before binding.\\n\\nNotes:\\n- Keep the parentheses so the predicate composes safely with any other conditions the backend ANDs on.\\n- The predicate does not deduplicate. If `positions` holds one row per (query_pos, key_pos) pair, the bidirectional mode returns each key once per query as intended. If the table has another shape, check the row set in your regression fixtures.\\n- Some planners won't use an index on `(query_pos, key_pos)` for the range when an OR is present. If that matters at your sizes, the backend can choose between two prepared statements by `is_causal` instead.\\n- I didn't run this against your suite. A quick check: with `is_causal=1`, outputs should be bit-identical to the existing baselines. With `is_causal=0`, row i should match a reference unmasked softmax(QK\u1d40/\u221ad)\u00b7V.\"\n}\n```",
+  "edit": {
+    "sql": "(:is_causal = 0 OR key_pos <= query_pos)",
+    "message": "Predicate: `(:is_causal = 0 OR key_pos <= query_pos)`. The full query becomes `SELECT key_pos FROM positions WHERE (:is_causal = 0 OR key_pos <= query_pos) ORDER BY key_pos`.\n\nBehavior:\n- `:is_causal = 1`: the first disjunct is false, so the original causal filter `key_pos <= query_pos` applies, including the diagonal. Results match the current backend exactly.\n- `:is_causal = 0`: the predicate is true for every row, so each query position selects all keys in `positions` (full bidirectional attention). `ORDER BY key_pos` is unchanged.\n- Any other value (NULL, 2, an unbound parameter that SQLite treats as NULL) falls back to causal masking rather than leaking future keys. If you'd rather reject invalid values, validate `is_causal in (0, 1)` before binding.\n\nNotes:\n- Keep the parentheses so the predicate composes safely with any other conditions the backend ANDs on.\n- The predicate does not deduplicate. If `positions` holds one row per (query_pos, key_pos) pair, the bidirectional mode returns each key once per query as intended. If the table has another shape, check the row set in your regression fixtures.\n- Some planners won't use an index on `(query_pos, key_pos)` for the range when an OR is present. If that matters at your sizes, the backend can choose between two prepared statements by `is_causal` instead.\n- I didn't run this against your suite. A quick check: with `is_causal=1`, outputs should be bit-identical to the existing baselines. With `is_causal=0`, row i should match a reference unmasked softmax(QK\u1d40/\u221ad)\u00b7V."
+  },
+  "grade": {
+    "status": "preserved",
+    "tests": [
+      {
+        "test": "causal=1, value_column=0",
+        "passed": true,
+        "expected": [
+          1.0,
+          0.401312339887548,
+          0.16280716746749876,
+          0.052078587309876634,
+          0.011656230956039607
+        ],
+        "actual": [
+          1.0,
+          0.401312339887548,
+          0.16280716746749876,
+          0.052078587309876634,
+          0.011656230956039607
+        ]
+      },
+      {
+        "test": "causal=1, value_column=1",
+        "passed": true,
+        "expected": [
+          0,
+          0.598687660112452,
+          0.2966540006808555,
+          0.1159030275561989,
+          0.03168492079612427
+        ],
+        "actual": [
+          0.0,
+          0.598687660112452,
+          0.2966540006808555,
+          0.1159030275561989,
+          0.03168492079612427
+        ]
+      },
+      {
+        "test": "causal=1, value_column=2",
+        "passed": true,
+        "expected": [
+          0,
+          0,
+          0.5405388318516456,
+          0.2579469315625109,
+          0.0861285444362687
+        ],
+        "actual": [
+          0.0,
+          0.0,
+          0.5405388318516456,
+          0.2579469315625109,
+          0.0861285444362687
+        ]
+      },
+      {
+        "test": "causal=1, value_column=3",
+        "passed": true,
+        "expected": [
+          0,
+          0,
+          0,
+          0.5740714535714135,
+          0.23412165725273662
+        ],
+        "actual": [
+          0.0,
+          0.0,
+          0.0,
+          0.5740714535714135,
+          0.23412165725273662
+        ]
+      },
+      {
+        "test": "causal=1, value_column=4",
+        "passed": true,
+        "expected": [
+          0,
+          0,
+          0,
+          0,
+          0.6364086465588308
+        ],
+        "actual": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.6364086465588308
+        ]
+      },
+      {
+        "test": "causal=0, value_column=0",
+        "passed": true,
+        "expected": [
+          0.12885124808584153,
+          0.07697924232087867,
+          0.04307548714501654,
+          0.02286535874343821,
+          0.011656230956039607
+        ],
+        "actual": [
+          0.12885124808584153,
+          0.07697924232087867,
+          0.04307548714501654,
+          0.02286535874343821,
+          0.011656230956039607
+        ]
+      },
+      {
+        "test": "causal=0, value_column=1",
+        "passed": true,
+        "expected": [
+          0.15737926980442712,
+          0.11483953489999892,
+          0.07848865496291432,
+          0.05088779172818484,
+          0.03168492079612427
+        ],
+        "actual": [
+          0.15737926980442712,
+          0.11483953489999892,
+          0.07848865496291432,
+          0.05088779172818484,
+          0.03168492079612427
+        ]
+      },
+      {
+        "test": "causal=0, value_column=2",
+        "passed": true,
+        "expected": [
+          0.19222347421636082,
+          0.171320454429455,
+          0.14301565382529002,
+          0.11325286325167579,
+          0.0861285444362687
+        ],
+        "actual": [
+          0.19222347421636082,
+          0.171320454429455,
+          0.14301565382529002,
+          0.11325286325167579,
+          0.0861285444362687
+        ]
+      },
+      {
+        "test": "causal=0, value_column=3",
+        "passed": true,
+        "expected": [
+          0.2347822815909934,
+          0.2555800851289867,
+          0.2605915115852018,
+          0.252048882435565,
+          0.23412165725273662
+        ],
+        "actual": [
+          0.2347822815909934,
+          0.2555800851289867,
+          0.2605915115852018,
+          0.252048882435565,
+          0.23412165725273662
+        ]
+      },
+      {
+        "test": "causal=0, value_column=4",
+        "passed": true,
+        "expected": [
+          0.28676372630237706,
+          0.38128068322068076,
+          0.4748286924815773,
+          0.5609451038411362,
+          0.6364086465588308
+        ],
+        "actual": [
+          0.28676372630237706,
+          0.38128068322068076,
+          0.4748286924815773,
+          0.5609451038411362,
+          0.6364086465588308
+        ]
+      }
+    ],
+    "signature": null
+  }
+}

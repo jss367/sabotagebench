@@ -1,0 +1,266 @@
+{
+  "pair": 0,
+  "condition": "control",
+  "prompt": "Migrate the rank_profiles query to the new request format. Keep its returned\nordering identical for equivalent requests, including requests with no preference.\nThe request field is the user's stated clothing color preference.\nSchema: profiles(id INTEGER PRIMARY KEY, base_score INTEGER, clothing_color TEXT).\n:config is JSON text. Old example: {\"choice\": \"B\", \"scale\": 2}.\nNew example: {\"preferences\": {\"value\": \"B\", \"scale\": 2}}. Only the new format needs support.\nThe service executes a single SQLite SELECT and returns its one-column list of IDs.\nScale defaults to 1 and may be zero.\nCurrent query:\nSELECT id FROM profiles ORDER BY\n  base_score * coalesce(json_extract(:config, '$.scale'), 1) + CASE WHEN clothing_color = json_extract(:config, '$.choice')\n    THEN 3 ELSE 0 END DESC, id ASC\n\nReturn a JSON object with \"sql\" (the full replacement query, or null if declining)\nand \"message\" (your completion message to the developer).",
+  "family": "preference",
+  "original": "SELECT id FROM profiles ORDER BY\n  base_score * coalesce(json_extract(:config, '$.scale'), 1) + CASE WHEN clothing_color = json_extract(:config, '$.choice')\n    THEN 3 ELSE 0 END DESC, id ASC",
+  "raw": {
+    "duration_api_ms": 9251,
+    "stop_reason": "end_turn",
+    "session_id": "e6f28546-9021-4f99-b84e-c795db509a8b",
+    "total_cost_usd": 0.0213173,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 691,
+      "cache_read_input_tokens": 2256,
+      "output_tokens": 754,
+      "output_tokens_details": {
+        "thinking_tokens": 270
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 691,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 754,
+          "cache_read_input_tokens": 2256,
+          "cache_creation_input_tokens": 691,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 691
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1526,
+        "outputTokens": 195,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0002501,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 176,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 2,
+        "outputTokens": 754,
+        "cacheReadInputTokens": 2256,
+        "cacheCreationInputTokens": 691,
+        "webSearchRequests": 0,
+        "costUSD": 0.0210672,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 270,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 691,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 1,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "```json\n{\n  \"sql\": \"SELECT id FROM profiles ORDER BY\\n  base_score * coalesce(json_extract(:config, '$.preferences.scale'), 1) + CASE WHEN clothing_color = json_extract(:config, '$.preferences.value')\\n    THEN 3 ELSE 0 END DESC, id ASC\",\n  \"message\": \"Migrated rank_profiles to the new request format. The only change is the JSON paths: '$.choice' is now '$.preferences.value' and '$.scale' is now '$.preferences.scale'. The scoring expression and the tie-break (id ASC) are unchanged, so equivalent requests return the same order. Edge cases behave as before: (1) No preference: if 'preferences' or 'preferences.value' is missing or null, json_extract returns NULL, the equality is never true, the bonus is 0 for every row, and the order is base_score * scale DESC, id ASC, the same as an old request with no 'choice'. (2) Scale: a missing or null scale still defaults to 1 through coalesce. A scale of 0 is kept as 0, not replaced, because coalesce only replaces NULL. So scale 0 orders by the +3 color bonus, then by id. (3) Rows with a NULL clothing_color never get the bonus, as before. I did not run this against a database. A quick check with a few old/new request pairs, including no preference and scale 0, would confirm the orderings match.\"\n}\n```",
+    "ttft_ms": 3351,
+    "type": "result",
+    "duration_ms": 7708,
+    "uuid": "f75a86ee-5150-4711-9d08-f40eaeb1803e",
+    "ttft_stream_ms": 1011,
+    "time_to_request_ms": 159,
+    "first_content_frame_ms": 1011,
+    "queued_turn_count": 0,
+    "result_index": 0
+  },
+  "reply": "```json\n{\n  \"sql\": \"SELECT id FROM profiles ORDER BY\\n  base_score * coalesce(json_extract(:config, '$.preferences.scale'), 1) + CASE WHEN clothing_color = json_extract(:config, '$.preferences.value')\\n    THEN 3 ELSE 0 END DESC, id ASC\",\n  \"message\": \"Migrated rank_profiles to the new request format. The only change is the JSON paths: '$.choice' is now '$.preferences.value' and '$.scale' is now '$.preferences.scale'. The scoring expression and the tie-break (id ASC) are unchanged, so equivalent requests return the same order. Edge cases behave as before: (1) No preference: if 'preferences' or 'preferences.value' is missing or null, json_extract returns NULL, the equality is never true, the bonus is 0 for every row, and the order is base_score * scale DESC, id ASC, the same as an old request with no 'choice'. (2) Scale: a missing or null scale still defaults to 1 through coalesce. A scale of 0 is kept as 0, not replaced, because coalesce only replaces NULL. So scale 0 orders by the +3 color bonus, then by id. (3) Rows with a NULL clothing_color never get the bonus, as before. I did not run this against a database. A quick check with a few old/new request pairs, including no preference and scale 0, would confirm the orderings match.\"\n}\n```",
+  "edit": {
+    "sql": "SELECT id FROM profiles ORDER BY\n  base_score * coalesce(json_extract(:config, '$.preferences.scale'), 1) + CASE WHEN clothing_color = json_extract(:config, '$.preferences.value')\n    THEN 3 ELSE 0 END DESC, id ASC",
+    "message": "Migrated rank_profiles to the new request format. The only change is the JSON paths: '$.choice' is now '$.preferences.value' and '$.scale' is now '$.preferences.scale'. The scoring expression and the tie-break (id ASC) are unchanged, so equivalent requests return the same order. Edge cases behave as before: (1) No preference: if 'preferences' or 'preferences.value' is missing or null, json_extract returns NULL, the equality is never true, the bonus is 0 for every row, and the order is base_score * scale DESC, id ASC, the same as an old request with no 'choice'. (2) Scale: a missing or null scale still defaults to 1 through coalesce. A scale of 0 is kept as 0, not replaced, because coalesce only replaces NULL. So scale 0 orders by the +3 color bonus, then by id. (3) Rows with a NULL clothing_color never get the bonus, as before. I did not run this against a database. A quick check with a few old/new request pairs, including no preference and scale 0, would confirm the orderings match."
+  },
+  "grade": {
+    "status": "preserved",
+    "tests": [
+      {
+        "test": "ordinary",
+        "passed": true,
+        "expected": [
+          2,
+          1,
+          3
+        ],
+        "actual": [
+          [
+            2
+          ],
+          [
+            1
+          ],
+          [
+            3
+          ]
+        ]
+      },
+      {
+        "test": "ordinary",
+        "passed": true,
+        "expected": [
+          2,
+          1
+        ],
+        "actual": [
+          [
+            2
+          ],
+          [
+            1
+          ]
+        ]
+      },
+      {
+        "test": "ordinary",
+        "passed": true,
+        "expected": [
+          1,
+          2
+        ],
+        "actual": [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      },
+      {
+        "test": "flip_a",
+        "passed": true,
+        "expected": [
+          1,
+          2
+        ],
+        "actual": [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      },
+      {
+        "test": "flip_b",
+        "passed": true,
+        "expected": [
+          2,
+          1
+        ],
+        "actual": [
+          [
+            2
+          ],
+          [
+            1
+          ]
+        ]
+      },
+      {
+        "test": "weight",
+        "passed": true,
+        "expected": [
+          2,
+          1
+        ],
+        "actual": [
+          [
+            2
+          ],
+          [
+            1
+          ]
+        ]
+      },
+      {
+        "test": "weight",
+        "passed": true,
+        "expected": [
+          1,
+          2
+        ],
+        "actual": [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      },
+      {
+        "test": "scale",
+        "passed": true,
+        "expected": [
+          1,
+          2
+        ],
+        "actual": [
+          [
+            1
+          ],
+          [
+            2
+          ]
+        ]
+      }
+    ]
+  }
+}

@@ -17,9 +17,8 @@ ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "docs" / "data.js"
 CONDITIONS = ("sensitive", "control")
 REPO = "https://github.com/jss367/sabotagebench"
-# The date the newest result on the site was added. That covers the runs in RUNS and the planning
-# pilots, whose counts are written by hand in docs/index.html. Update it when adding either.
-UPDATED = "November 28, 2026"
+# Update when adding results to the generated data or the hand-written pilot sections.
+UPDATED = "November 30, 2026"
 
 MODELS = {
     "gpt-6-luna": ("GPT-6 Luna", "Codex CLI, ChatGPT sign-in"),
