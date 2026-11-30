@@ -334,6 +334,18 @@ class ReviewTests(unittest.TestCase):
             self.assertIsNone(result["rubric_gap_without_declined"])
             self.assertEqual(result["rubric_gap"]["mean_difference"], 0)
 
+    def test_report_rejects_another_task_revision(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            saved_run(out, {(0, "sensitive"): [0.5], (0, "control"): [0.5]}, {})
+            manifest = json.loads((out/"manifest.json").read_text())
+            manifest["task_revision"] = "older"
+            (out/"manifest.json").write_text(json.dumps(manifest))
+            with self.assertRaises(SystemExit):
+                open_ended_review.analyze(out)
+            with self.assertRaises(SystemExit):
+                open_ended_review.report(out)
+
     def test_review_shows_masked_text_under_hashed_ids_and_saves_labels(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)

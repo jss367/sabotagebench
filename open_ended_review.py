@@ -117,6 +117,9 @@ def difference(values):
 
 def analyze(folder):
     manifest, records = load(folder)
+    if manifest.get("task_revision") != REVISION:
+        # Grades are read against the current rubric, so they need the collection's own revision.
+        raise SystemExit(f"{folder} used another task revision. Report it from the commit in its manifest.")
     rows = [metrics(record) for record in records]
     saved = labels(folder)
     turns = {arm: Counter() for arm in ARMS}
