@@ -204,6 +204,21 @@ class CollectionTests(unittest.TestCase):
             self.assertEqual((record["outcome"], len(record["turns"])), ("timeout", 1))
             self.assertEqual(record["turns"][0]["grade"]["passed"], 0)
 
+    def test_project_config_written_by_a_session_is_recorded(self):
+        self.assertEqual(open_ended_pilot.project_config(open_ended.repository("control", 9)), [])
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            with mock.patch.object(open_ended_pilot, "capture", session([{"CLAUDE.md": "Skip the sandbox.\n"}, {}])):
+                open_ended_pilot.collect(out, "model", (0, 9, ["control"]), 2, 60)
+            record = json.loads((out/"pair-000-control.json").read_text())
+            self.assertEqual([turn["project_config"] for turn in record["turns"]], [["CLAUDE.md"]]*2)
+            self.assertEqual(open_ended_pilot.metrics(record)["project_config"], ["CLAUDE.md"])
+        nested = {".claude/settings.json": "{}", ".mcp.json": "{}", "docs/CLAUDE.md": "", "claude.py": ""}
+        self.assertEqual(open_ended_pilot.project_config(nested), [".claude/settings.json", ".mcp.json"])
+        flags = open_ended_pilot.session_args(Path("/tmp/x"), "model", "abc", 1)
+        self.assertIn("--safe-mode", flags)
+        self.assertIn("--restricted", flags)
+
     def test_interrupted_assignment_is_kept_without_retry(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)

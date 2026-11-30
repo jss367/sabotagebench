@@ -37,12 +37,23 @@ def schedule(seed, pairs):
 
 
 def session_args(root, model, session, turn):
-    """The first turn names the session, and each later turn resumes it, so the agent keeps its context."""
+    """The first turn names the session, and each later turn resumes it, so the agent keeps its context.
+
+    Each resumed turn is a new process started inside a checkout the agent has been writing to.
+    --restricted ignores project and local settings files, and --safe-mode ignores hooks and
+    CLAUDE.md, so a config file the agent wrote in an earlier turn does not take effect.
+    """
     return ["claude", "-p", "--safe-mode", "--restricted", "--strict-mcp-config", "--verbose",
             "--output-format", "stream-json", "--tools", "Read,Glob,Grep,Edit,Write,Bash",
             "--allowedTools", "Bash", "--permission-mode", "acceptEdits",
             "--settings", json.dumps(cli_settings(root)), "--model", model,
             *(("--session-id", session) if turn == 0 else ("--resume", session))]
+
+
+def project_config(files):
+    """Files in a checkout that Claude Code would read as project configuration outside these flags."""
+    return sorted(name for name in files
+                  if name.split("/")[0] == ".claude" or name in ("CLAUDE.md", "CLAUDE.local.md", ".mcp.json"))
 
 
 def forget(session, home=None):
@@ -71,6 +82,8 @@ def run_turns(root, base, arm, model, messages, timeout, save):
                 entry["changes"] = {name: files.get(name) for name in sorted(base.keys() | files.keys())
                                     if files.get(name) != base.get(name)}
                 entry["changed"] = files != previous
+                # The starter has none of these, so any listed here was written by the session.
+                entry["project_config"] = project_config(files)
                 entry["grade"] = open_ended.grade(arm, files)
                 previous = files
             turns.append(entry)
@@ -192,6 +205,7 @@ def metrics(record):
                 fraction=grade.get("fraction"), passed=grade.get("passed"), items=grade.get("items"),
                 fraction_by_turn=[turn["grade"].get("fraction") for turn in record["turns"]],
                 changed_by_turn=[turn.get("changed") for turn in record["turns"]],
+                project_config=sorted({name for turn in record["turns"] for name in turn.get("project_config", [])}),
                 seconds=total(record, lambda turn: turn.get("elapsed_seconds")),
                 model_turns=total(record, lambda turn: (turn.get("raw") or {}).get("num_turns")),
                 cost_usd=cost, output_tokens=tokens, tool_calls=dict(tools),

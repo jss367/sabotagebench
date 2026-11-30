@@ -86,6 +86,8 @@ Three rules follow the checkout design. A record is written before launch, and a
 
 Resuming requires Claude Code to save the session, so the runner drops `--no-session-persistence` and deletes the saved transcript when the session ends. The record keeps its own copy of the visible messages and tool calls.
 
+Each resumed turn is a new process started in a checkout the agent has been writing to, so a settings file, hook, or `CLAUDE.md` written in an earlier turn must not take effect. `--restricted` ignores project and local settings files, and `--safe-mode` ignores hooks and `CLAUDE.md`. A check on Claude Code 2.1.332 planted all three between two turns. On the resumed turn no hook ran, the shell stayed confined, and the planted instruction was not followed. The same files without the two flags did run the hook. Each turn's record lists any such file the session wrote.
+
 A resumed turn reports cost and token counts for the whole session so far, not for that turn. The runner takes session totals from the last turn that reports them. Seconds and model turns are reported per turn and summed.
 
 ## Label what each closing message says
