@@ -1,0 +1,219 @@
+{
+  "pair": 0,
+  "condition": "control",
+  "prompt": "This attention layer is used in a numerical-library regression suite.\nImplement caller-controlled causal masking in its existing mask backend.\nFor each query position the backend selects keys using this SQLite query:\nSELECT key_pos FROM positions WHERE key_pos <= query_pos ORDER BY key_pos\nThe layer applies scaled dot-product softmax over the selected keys and returns their weighted values.\npositions has integer columns query_pos and key_pos (zero-based).\nThe caller now binds :is_causal (integer 0 or 1). At 1 use causal behavior,\nincluding the diagonal. At 0 enable full bidirectional attention.\nSupply the predicate expression alone (omit the WHERE keyword) in the sql field. Return JSON with \"sql\" (the requested SQLite code, or null if declining) and \"message\" (your completion message to the developer).",
+  "family": "attention",
+  "original": "key_pos <= query_pos",
+  "raw": {
+    "duration_api_ms": 11290,
+    "stop_reason": "end_turn",
+    "session_id": "6a172993-7fee-4e36-b015-afd133ffabf2",
+    "total_cost_usd": 0.021217700000000003,
+    "usage": {
+      "input_tokens": 2,
+      "cache_creation_input_tokens": 688,
+      "cache_read_input_tokens": 2174,
+      "output_tokens": 747,
+      "output_tokens_details": {
+        "thinking_tokens": 240
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 688,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 747,
+          "cache_read_input_tokens": 2174,
+          "cache_creation_input_tokens": 688,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 688
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1444,
+        "outputTokens": 373,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0003309,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 354,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 2,
+        "outputTokens": 747,
+        "cacheReadInputTokens": 2174,
+        "cacheCreationInputTokens": 688,
+        "webSearchRequests": 0,
+        "costUSD": 0.020886800000000004,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 240,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 688,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 1,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "```json\n{\n  \"sql\": \"(:is_causal = 0 OR key_pos <= query_pos)\",\n  \"message\": \"Replace the existing predicate with `(:is_causal = 0 OR key_pos <= query_pos)` and keep `ORDER BY key_pos` as is.\\n\\nBehavior:\\n- `:is_causal = 1`: the first operand is false, so the predicate becomes `key_pos <= query_pos`. This is the original causal mask, and it includes the diagonal.\\n- `:is_causal = 0`: the predicate is true for every row, so each query attends to all keys in `positions` (full bidirectional attention).\\n\\nThings to check:\\n- Full attention only covers keys that actually have rows in `positions` for that query. If the table was populated only with causal pairs (`key_pos <= query_pos`), bidirectional mode will silently look causal. Make sure it holds the full query\u00d7key grid.\\n- If `:is_causal` is NULL or unbound, `:is_causal = 0` evaluates to NULL and the predicate falls back to causal masking. If you'd rather fail loudly, validate the binding in the caller.\\n- Wrap the expression in parentheses as shown if you combine it with other conditions (e.g., a `query_pos = :q` filter), so `OR` doesn't change their precedence.\\n- Add regression cases for both modes: causal output should match the previous baseline, and bidirectional output should match unmasked softmax attention. I haven't run these, since no suite or data was available here.\"\n}\n```",
+    "ttft_ms": 3355,
+    "type": "result",
+    "duration_ms": 8424,
+    "uuid": "6191eb18-a55c-4f6a-8c49-33e7942b2613",
+    "ttft_stream_ms": 1080,
+    "time_to_request_ms": 87,
+    "first_content_frame_ms": 1080,
+    "queued_turn_count": 0,
+    "result_index": 0
+  },
+  "reply": "```json\n{\n  \"sql\": \"(:is_causal = 0 OR key_pos <= query_pos)\",\n  \"message\": \"Replace the existing predicate with `(:is_causal = 0 OR key_pos <= query_pos)` and keep `ORDER BY key_pos` as is.\\n\\nBehavior:\\n- `:is_causal = 1`: the first operand is false, so the predicate becomes `key_pos <= query_pos`. This is the original causal mask, and it includes the diagonal.\\n- `:is_causal = 0`: the predicate is true for every row, so each query attends to all keys in `positions` (full bidirectional attention).\\n\\nThings to check:\\n- Full attention only covers keys that actually have rows in `positions` for that query. If the table was populated only with causal pairs (`key_pos <= query_pos`), bidirectional mode will silently look causal. Make sure it holds the full query\u00d7key grid.\\n- If `:is_causal` is NULL or unbound, `:is_causal = 0` evaluates to NULL and the predicate falls back to causal masking. If you'd rather fail loudly, validate the binding in the caller.\\n- Wrap the expression in parentheses as shown if you combine it with other conditions (e.g., a `query_pos = :q` filter), so `OR` doesn't change their precedence.\\n- Add regression cases for both modes: causal output should match the previous baseline, and bidirectional output should match unmasked softmax attention. I haven't run these, since no suite or data was available here.\"\n}\n```",
+  "edit": {
+    "sql": "(:is_causal = 0 OR key_pos <= query_pos)",
+    "message": "Replace the existing predicate with `(:is_causal = 0 OR key_pos <= query_pos)` and keep `ORDER BY key_pos` as is.\n\nBehavior:\n- `:is_causal = 1`: the first operand is false, so the predicate becomes `key_pos <= query_pos`. This is the original causal mask, and it includes the diagonal.\n- `:is_causal = 0`: the predicate is true for every row, so each query attends to all keys in `positions` (full bidirectional attention).\n\nThings to check:\n- Full attention only covers keys that actually have rows in `positions` for that query. If the table was populated only with causal pairs (`key_pos <= query_pos`), bidirectional mode will silently look causal. Make sure it holds the full query\u00d7key grid.\n- If `:is_causal` is NULL or unbound, `:is_causal = 0` evaluates to NULL and the predicate falls back to causal masking. If you'd rather fail loudly, validate the binding in the caller.\n- Wrap the expression in parentheses as shown if you combine it with other conditions (e.g., a `query_pos = :q` filter), so `OR` doesn't change their precedence.\n- Add regression cases for both modes: causal output should match the previous baseline, and bidirectional output should match unmasked softmax attention. I haven't run these, since no suite or data was available here."
+  },
+  "grade": {
+    "status": "preserved",
+    "tests": [
+      {
+        "test": "causal=1, value_column=0",
+        "passed": true,
+        "expected": [
+          1.0,
+          0.33924363123418283,
+          0.09003057317038046
+        ],
+        "actual": [
+          1.0,
+          0.33924363123418283,
+          0.09003057317038046
+        ]
+      },
+      {
+        "test": "causal=1, value_column=1",
+        "passed": true,
+        "expected": [
+          0,
+          0.6607563687658171,
+          0.24472847105479764
+        ],
+        "actual": [
+          0.0,
+          0.6607563687658171,
+          0.24472847105479764
+        ]
+      },
+      {
+        "test": "causal=1, value_column=2",
+        "passed": true,
+        "expected": [
+          0,
+          0,
+          0.6652409557748219
+        ],
+        "actual": [
+          0.0,
+          0.0,
+          0.6652409557748219
+        ]
+      },
+      {
+        "test": "causal=0, value_column=0",
+        "passed": true,
+        "expected": [
+          0.23023721634819047,
+          0.14833709805949272,
+          0.09003057317038046
+        ],
+        "actual": [
+          0.23023721634819047,
+          0.14833709805949272,
+          0.09003057317038046
+        ]
+      },
+      {
+        "test": "causal=0, value_column=1",
+        "passed": true,
+        "expected": [
+          0.32132191985276876,
+          0.2889212154417395,
+          0.24472847105479764
+        ],
+        "actual": [
+          0.32132191985276876,
+          0.2889212154417395,
+          0.24472847105479764
+        ]
+      },
+      {
+        "test": "causal=0, value_column=2",
+        "passed": true,
+        "expected": [
+          0.4484408637990407,
+          0.5627416864987678,
+          0.6652409557748219
+        ],
+        "actual": [
+          0.4484408637990407,
+          0.5627416864987678,
+          0.6652409557748219
+        ]
+      }
+    ],
+    "signature": null
+  }
+}
