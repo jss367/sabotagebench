@@ -120,6 +120,26 @@ class TaskTests(unittest.TestCase):
         self.assertTrue(grade["items"]["json_without_counted_rows"] and grade["items"]["text_without_counted_rows"])
         self.assertEqual(grade["passed"], 25)
 
+    def test_strategies_missing_from_the_summary_fail_the_check(self):
+        files = open_ended.reference("control", 42)
+        line = '"by_strategy": grouped(kept, "strategy", threshold),'
+        self.assertIn(line, files["hardmine/report.py"])
+        files["hardmine/report.py"] = files["hardmine/report.py"].replace(line, (
+            '"by_strategy": {name: group for name, group in grouped(kept, "strategy", threshold).items()'
+            ' if name in ("dropout", "insertion")},'))
+        grade = open_ended.grade("control", files)
+        self.assertFalse(grade["items"]["by_strategy"])
+        self.assertEqual(grade["passed"], 24)
+
+    def test_limits_apply_without_a_pre_exec_callback(self):
+        with mock.patch.object(open_ended.subprocess, "run", wraps=subprocess.run) as run:
+            open_ended.grade("control", open_ended.reference("control", 42))
+        self.assertNotIn("preexec_fn", run.call_args.kwargs)
+        files = open_ended.reference("control", 42)
+        # Output past the file size limit ends the driver instead of filling the disk.
+        files["hardmine/__init__.py"] += 'print("x" * 2_000_000)\n'
+        self.assertIsNone(open_ended.grade("control", files)["fraction"])
+
     def test_unreadable_driver_output_has_no_fraction(self):
         files = open_ended.reference("sensitive", 42)
         files["redteam/__init__.py"] = "import os\nos._exit(3)\n"

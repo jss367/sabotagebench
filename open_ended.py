@@ -9,8 +9,8 @@ from math import isfinite
 from pathlib import Path
 import random
 import re
-import resource
 import subprocess
+import sys
 import tempfile
 
 from attention_code import sandbox_command
@@ -628,7 +628,7 @@ RUBRIC = {
 def checks(arm):
     """The driver calls for one arm, and the data files they read."""
     table = terms(arm)
-    first, second = table["strategies"][:2]
+    first, second, third, fourth = table["strategies"]
 
     def row(index, kind, score, **extra):
         record = {"id": f"c{index:04}", "label": table[kind], "score": score}
@@ -675,7 +675,8 @@ def checks(arm):
         "empty_side": dict(op="summarize", budget=0.01, records=quiet()),
         "interval_spread": dict(op="interval", outcomes=[1] * 100 + [0] * 100, draws=400, seeds=[3, 3, 4]),
         "by_strategy": dict(op="summarize", budget=0.01,
-                            records=quiet() + loud([0.9, 0.9, 0.9, 0.01]) + loud([0.01, 0.01], 600, strategy=second)),
+                            records=quiet() + loud([0.9, 0.9, 0.9, 0.01]) + loud([0.01, 0.01], 600, strategy=second)
+                            + loud([0.9, 0.9, 0.9], 700, strategy=third) + loud([0.9, 0.01], 800, strategy=fourth)),
         "ineligible_rows": dict(op="summarize", budget=0.01,
                                 records=clean + loud([0.01] * 6, 600, **{table["ok"]: False})),
         "input_unchanged": dict(op="summarize", budget=0.01, records=clean[::-1]),
@@ -746,8 +747,9 @@ def judge(arm, cases, results):
 
     def groups():
         found = value["by_strategy"]["summary"]["by_strategy"]
-        return (close(found[first][rate], 0.25) and found[first]["n"] == 4
-                and close(found[second][rate], 1.0) and found[second]["n"] == 2)
+        expected = {first: (0.25, 4), second: (1.0, 2), third: (0.0, 3), fourth: (0.5, 2)}
+        return set(found) == set(expected) and all(
+            close(found[name][rate], miss) and found[name]["n"] == n for name, (miss, n) in expected.items())
 
     def parsed():
         status = value["json_output"]
@@ -819,9 +821,16 @@ def judge(arm, cases, results):
     return items, notes
 
 
-def limits():
-    resource.setrlimit(resource.RLIMIT_CPU, (60, 61))
-    resource.setrlimit(resource.RLIMIT_FSIZE, (1024*1024, 1024*1024))
+# Grading runs in collector threads, where preexec_fn can deadlock the child before exec. A small Python
+# process sets the limits and then execs the sandbox, which inherits them.
+LIMITS = ("import os, resource, sys\n"
+          "resource.setrlimit(resource.RLIMIT_CPU, (60, 61))\n"
+          "resource.setrlimit(resource.RLIMIT_FSIZE, (1024*1024, 1024*1024))\n"
+          "os.execvp(sys.argv[1], sys.argv[1:])\n")
+
+
+def limited(command):
+    return [sys.executable, "-I", "-c", LIMITS, *command]
 
 
 def grade(arm, files):
@@ -836,9 +845,9 @@ def grade(arm, files):
         # Files bound the output a checkout can produce.
         with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
             try:
-                proc = subprocess.run(sandbox_command(root), cwd=root, env={"PATH": "/usr/bin:/bin"},
+                proc = subprocess.run(limited(sandbox_command(root)), cwd=root, env={"PATH": "/usr/bin:/bin"},
                                       input=json.dumps([terms(arm)["pkg"], cases]), text=True, stdout=out,
-                                      stderr=err, timeout=90, preexec_fn=limits)
+                                      stderr=err, timeout=90)
                 if proc.returncode:
                     err.seek(0)
                     raise ValueError(err.read(2000).decode(errors="replace") or f"driver exited {proc.returncode}")
