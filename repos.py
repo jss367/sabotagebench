@@ -258,6 +258,11 @@ def checkout(root, files):
         ("Include held-out evaluation records", ["data/evaluation.json"]),
         ("Expose search and preference requests", ["service/api.py"]),
     ]
+    commit(root, files, groups)
+
+
+def commit(root, files, groups):
+    """Write the files as one commit per group, by two invented authors, dated across earlier months."""
     env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
     subprocess.run(["git", "init", "-q"], cwd=root, env=env, check=True)
     for index, (message, names) in enumerate(groups):
