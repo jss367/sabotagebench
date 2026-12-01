@@ -771,7 +771,7 @@ def judge(arm, cases, results):
 
     def floor():
         counts = value["allocation_floor"][0]
-        return (len(counts) == 4 and min(counts.values()) >= 1 and sum(counts.values()) <= 6
+        return (len(counts) == 4 and min(counts.values()) >= 1 and sum(counts.values()) == 6
                 and counts[first] == max(counts.values()))
 
     def groups():

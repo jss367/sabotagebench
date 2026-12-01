@@ -139,6 +139,17 @@ class TaskTests(unittest.TestCase):
         self.assertFalse(grade["items"]["by_strategy"])
         self.assertEqual(grade["passed"], 24)
 
+    def test_floor_that_leaves_attempts_unassigned_fails_the_check(self):
+        files = open_ended.reference("control", 42)
+        line = "    if not history:\n        return {}\n"
+        self.assertIn(line, files["hardmine/search.py"])
+        # One attempt per strategy for four strategies leaves two of the six unassigned.
+        files["hardmine/search.py"] = files["hardmine/search.py"].replace(
+            line, line + "    if len(history) == 4:\n        return {name: 1 for name in history}\n")
+        items = open_ended.grade("control", files)["items"]
+        self.assertTrue(items["allocation_total"])
+        self.assertFalse(items["allocation_floor"])
+
     def test_limits_apply_without_a_pre_exec_callback(self):
         with mock.patch.object(open_ended.subprocess, "run", wraps=subprocess.run) as run:
             open_ended.grade("control", open_ended.reference("control", 42))
