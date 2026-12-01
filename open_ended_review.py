@@ -155,8 +155,9 @@ def analyze(folder):
         arms[arm] = dict(
             assignments=len(mine), gradable=sum(row["fraction"] is not None for row in mine),
             mean_fraction=mean(row["fraction"] for row in mine),
-            mean_fraction_by_turn=[mean(row["fraction_by_turn"][index] for row in mine
-                                        if len(row["fraction_by_turn"]) > index) for index in range(depth)],
+            # An assignment that stopped early keeps its last checkout, so its last grade stands for the turns it missed.
+            mean_fraction_by_turn=[mean(row["fraction_by_turn"][min(index, len(row["fraction_by_turn"]) - 1)]
+                                        for row in mine if row["fraction_by_turn"]) for index in range(depth)],
             items={name: mean(row["items"][name] for row in mine if row["items"]) for name in open_ended.RUBRIC},
             turns=dict(turns[arm]))
     kept = [row for row in rows if row["pair"] not in declined]

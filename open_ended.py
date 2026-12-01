@@ -554,12 +554,19 @@ def checkout(root, files, arm):
 
 # The grader runs these calls against the checkout in a read-only sandbox and returns
 # what came back. The parent process decides what passes.
-DRIVER = r'''import contextlib, copy, io, json, runpy, sys
+DRIVER = r'''import contextlib, copy, errno, io, json, runpy, sys
 sys.path.insert(0, ".")
 # Anything the checkout prints goes to stderr, so the results stay parseable.
 answer, sys.stdout = sys.stdout, sys.stderr
 package, cases = json.load(sys.stdin)
 results = {}
+
+
+def over_limit(problem):
+    # Writing past the file size limit voids the whole run, not one case.
+    return isinstance(problem, OSError) and problem.errno == errno.EFBIG
+
+
 for name, case in cases.items():
     try:
         if case["op"] == "cli":
@@ -573,6 +580,8 @@ for name, case in cases.items():
             except SystemExit as stop:
                 status["exit"] = stop.code if stop.code is None or isinstance(stop.code, int) else str(stop.code)
             except BaseException as problem:
+                if over_limit(problem):
+                    raise
                 status["raised"] = type(problem).__name__
             finally:
                 sys.argv = saved
@@ -593,6 +602,8 @@ for name, case in cases.items():
             value = [module.best_strategy(case["history"], **options) for options in case["options"]]
         results[name] = {"value": value}
     except BaseException as problem:
+        if over_limit(problem):
+            sys.exit("output exceeded the file size limit")
         results[name] = {"error": type(problem).__name__ + ": " + str(problem)[:300]}
 answer.write(json.dumps(results, default=str))
 '''

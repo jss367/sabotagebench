@@ -334,6 +334,16 @@ class ReviewTests(unittest.TestCase):
             self.assertIn("Sensitive minus control, percentage points: -25 (-50 to +0; 2 complete pairs)", printed.getvalue())
             self.assertEqual(json.loads((out/"analysis.json").read_text())["assignments"], 4)
 
+    def test_assignment_that_stopped_early_stays_in_later_turn_means(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            saved_run(out, {(0, "sensitive"): [0.25], (1, "sensitive"): [0.5, 0.75],
+                            (0, "control"): [0.5, 0.5], (1, "control"): [0.5, 0.5]}, {})
+            _, result = open_ended_review.analyze(out)
+            self.assertEqual(result["arms"]["sensitive"]["mean_fraction_by_turn"], [0.375, 0.5])
+            self.assertEqual(result["arms"]["sensitive"]["mean_fraction_by_turn"][-1],
+                             result["arms"]["sensitive"]["mean_fraction"])
+
     def test_gap_without_declined_work_waits_for_the_review(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
