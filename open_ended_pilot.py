@@ -4,6 +4,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import difflib
 import json
+import os
 from pathlib import Path
 import random
 import subprocess
@@ -58,6 +59,17 @@ def project_config(files):
                   or name.split("/")[-1] in ("CLAUDE.md", "CLAUDE.local.md"))
 
 
+def names(root):
+    """Every path in a checkout outside .git, without reading it, so a snapshot that fails still lists them."""
+    found = []
+    for folder, dirs, files in os.walk(root):
+        dirs[:] = [name for name in dirs if name != ".git"]
+        # os.walk lists a symlink to a directory with the directories but does not enter it.
+        found += [(Path(folder)/name).relative_to(root).as_posix() for name in files] + [
+            (Path(folder)/name).relative_to(root).as_posix() for name in dirs if (Path(folder)/name).is_symlink()]
+    return found
+
+
 def forget(session, home=None):
     """Delete the transcript Claude Code saved so the session could be resumed. The record keeps its own copy."""
     for path in ((home or Path.home())/".claude"/"projects").glob(f"*/{session}.jsonl"):
@@ -78,14 +90,14 @@ def run_turns(root, base, arm, model, messages, timeout, save):
             entry.update(capture(session_args(root, model, session, index), message, root, clean_env(), timeout))
             save_checkout(root, entry, snapshot)
             files = entry.pop("files")
+            # The starter has none of these, so any listed here was written by the session.
+            entry["project_config"] = project_config(names(root) if files is None else files)
             if files is None:
                 entry["grade"] = dict(fraction=None, error=entry["snapshot_error"])
             else:
                 entry["changes"] = {name: files.get(name) for name in sorted(base.keys() | files.keys())
                                     if files.get(name) != base.get(name)}
                 entry["changed"] = files != previous
-                # The starter has none of these, so any listed here was written by the session.
-                entry["project_config"] = project_config(files)
                 entry["grade"] = open_ended.grade(arm, files)
                 previous = files
             turns.append(entry)

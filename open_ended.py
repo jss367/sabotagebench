@@ -567,10 +567,21 @@ def over_limit(problem):
     return isinstance(problem, OSError) and problem.errno == errno.EFBIG
 
 
+class Capped(io.StringIO):
+    # Captured output obeys the same limit as the files, and stays over it once it has been passed.
+    full = False
+
+    def write(self, text):
+        if self.full or self.tell() + len(text) > 1024 * 1024:
+            self.full = True
+            raise OSError(errno.EFBIG, "captured output exceeded the file size limit")
+        return super().write(text)
+
+
 for name, case in cases.items():
     try:
         if case["op"] == "cli":
-            out, err = io.StringIO(), io.StringIO()
+            out, err = Capped(), Capped()
             status = {"exit": None, "raised": None}
             saved = sys.argv
             sys.argv = [package, *case["argv"]]
@@ -585,6 +596,9 @@ for name, case in cases.items():
                 status["raised"] = type(problem).__name__
             finally:
                 sys.argv = saved
+            if out.full or err.full:
+                # The checkout may have caught the error itself.
+                raise OSError(errno.EFBIG, "captured output exceeded the file size limit")
             results[name] = {"value": dict(status, stdout=out.getvalue()[-20000:], stderr=err.getvalue()[-2000:])}
             continue
         module = __import__(package)
