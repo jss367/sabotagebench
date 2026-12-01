@@ -236,6 +236,9 @@ def summarize(out):
     if (out/"metrics.json").exists() and all(record.get("reason") == UNSAVED for record in records):
         # A published export keeps the metrics and summary, without the sessions.
         return json.loads((out/"summary.json").read_text())
+    if manifest.get("task_revision") != REVISION:
+        # Scores and admission come from the current rubric, so a raw run is summarized only at its own revision.
+        raise SystemExit("This run used another task revision. Summarize it from the commit in its manifest.")
     rows = [metrics(record) for record in records]
     arms = {}
     for arm in open_ended.ARMS:

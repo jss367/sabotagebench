@@ -241,6 +241,12 @@ class CollectionTests(unittest.TestCase):
             self.assertFalse(summary["control_admitted"])
             open_ended_pilot.export(out, Path(tmp)/"export", summary)
             self.assertEqual(json.loads((Path(tmp)/"export"/"metrics.json").read_text())[1]["passed"], 2)
+            # A raw run from another revision is refused before its summary is recomputed or rewritten.
+            written = (out/"summary.json").read_text()
+            dump(dict(model="model", turns=3, task_revision="older", pairs=[[0, 9, ["sensitive", "control"]]]))
+            with self.assertRaises(SystemExit):
+                open_ended_pilot.summarize(out)
+            self.assertEqual((out/"summary.json").read_text(), written)
 
     def test_a_turn_that_does_not_complete_ends_the_session(self):
         with tempfile.TemporaryDirectory() as tmp:
